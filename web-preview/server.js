@@ -5,7 +5,8 @@ const path = require('path');
 const port = Number(process.env.PORT) || 8080;
 const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 const htmlPath = path.join(__dirname, 'index.html');
-const apkPath = path.join(__dirname, 'PayDemo-v1.0.0-arm64.apk');
+const universalApkPath = path.join(__dirname, 'PayDemo-v1.0.0-universal.apk');
+const fallbackApkPath = path.join(__dirname, 'PayDemo-v1.0.0-arm64.apk');
 const html = fs.readFileSync(htmlPath);
 
 const server = http.createServer((req, res) => {
@@ -17,20 +18,26 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (urlPath === '/apk' || urlPath === '/download/PayDemo-v1.0.0-arm64.apk') {
-    if (!fs.existsSync(apkPath)) {
+  if (
+    urlPath === '/apk' ||
+    urlPath === '/download/PayDemo-v1.0.0-universal.apk' ||
+    urlPath === '/download/PayDemo-v1.0.0-arm64.apk'
+  ) {
+    const filePath = fs.existsSync(universalApkPath) ? universalApkPath : fallbackApkPath;
+    if (!fs.existsSync(filePath)) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('APK not available');
       return;
     }
-    const stat = fs.statSync(apkPath);
+    const stat = fs.statSync(filePath);
+    const filename = path.basename(filePath);
     res.writeHead(200, {
       'Content-Type': 'application/vnd.android.package-archive',
       'Content-Length': stat.size,
-      'Content-Disposition': 'attachment; filename="PayDemo-v1.0.0-arm64.apk"',
+      'Content-Disposition': `attachment; filename="${filename}"`,
       'Cache-Control': 'public, max-age=300',
     });
-    fs.createReadStream(apkPath).pipe(res);
+    fs.createReadStream(filePath).pipe(res);
     return;
   }
 

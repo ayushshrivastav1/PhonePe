@@ -13,8 +13,9 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ChevronDown } from 'lucide-react-native';
 import { RootStackParamList } from '../constants/types';
 import { useDemoState } from '../hooks/DemoStateContext';
-import { Colors, Radii, Spacing } from '../theme';
+import { Radii, Spacing } from '../theme';
 import { DemoBadge, ScreenHeader } from '../components';
+import { BankSelectSheet } from '../components/BankSelectSheet';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PayAmount'>;
 
@@ -28,16 +29,19 @@ export const PayAmountScreen: React.FC<Props> = ({ navigation, route }) => {
     prefillAmount = '',
   } = route.params;
 
-  const { selectedPayCategory, linkedBanks } = useDemoState();
+  const { selectedPayCategory, linkedBanks, colors } = useDemoState();
   const [amount, setAmount] = useState(prefillAmount);
   const [note, setNote] = useState('');
+  const [showBankSheet, setShowBankSheet] = useState(false);
+  const [selectedBankId, setSelectedBankId] = useState(linkedBanks[0]?.id ?? 'hdfc');
 
   const numericAmount = parseFloat(amount);
   const valid = Number.isFinite(numericAmount) && numericAmount > 0;
-  const primaryBank = linkedBanks[0];
+  const activeBank =
+    linkedBanks.find((b) => b.id === selectedBankId) ?? linkedBanks[0];
 
-  const onProceed = () => {
-    if (!valid) return;
+  const onConfirmBankAndProceed = () => {
+    setShowBankSheet(false);
     navigation.navigate('EnterDemoPin', {
       mode: 'pay',
       recipient,
@@ -46,14 +50,14 @@ export const PayAmountScreen: React.FC<Props> = ({ navigation, route }) => {
       amount: numericAmount,
       note: note.trim() || undefined,
       category: selectedPayCategory,
-      bankName: primaryBank?.bankName ?? 'HDFC Demo Bank',
-      maskedAccount: primaryBank?.maskedAccount ?? 'XXXX 1426',
-      pinLength: 4,
+      bankName: activeBank?.bankName ?? 'HDFC Demo Bank',
+      maskedAccount: activeBank?.maskedAccount ?? 'XXXX 1426',
+      pinLength: activeBank?.id === 'sbi' || activeBank?.id === 'pnb' ? 6 : 4,
     });
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={['top', 'bottom']}>
       <ScreenHeader
         title="Pay"
         onBack={() => navigation.goBack()}
@@ -65,69 +69,105 @@ export const PayAmountScreen: React.FC<Props> = ({ navigation, route }) => {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.body}>
-          {/* Recipient header matching 1_UHX4m_3NaFJpp048i3CBCA.png */}
           <View style={styles.recipientRow}>
             <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
               <Text style={styles.avatarText}>{initials}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.recipientName}>{recipient}</Text>
-              <Text style={styles.bankingName}>Demo name: {bankingName}</Text>
+              <Text style={[styles.recipientName, { color: colors.textPrimary }]}>
+                {recipient}
+              </Text>
+              <Text style={[styles.bankingName, { color: colors.textSecondary }]}>
+                Demo name: {bankingName}
+              </Text>
             </View>
           </View>
 
-          {/* Amount input with vivid purple border */}
-          <View style={styles.amountBox}>
-            <Text style={styles.rupee}>₹</Text>
+          <View
+            style={[
+              styles.amountBox,
+              { borderColor: colors.primaryBright, backgroundColor: colors.bgCard },
+            ]}
+          >
+            <Text style={[styles.rupee, { color: colors.textPrimary }]}>₹</Text>
             <TextInput
               value={amount}
               onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ''))}
               placeholder="Enter amount"
-              placeholderTextColor={Colors.textMuted}
+              placeholderTextColor={colors.textMuted}
               keyboardType="decimal-pad"
-              style={styles.amountInput}
+              style={[styles.amountInput, { color: colors.textPrimary }]}
               autoFocus
             />
           </View>
 
-          {/* Optional note */}
           <TextInput
             value={note}
             onChangeText={setNote}
             placeholder="Add a message (optional)"
-            placeholderTextColor={Colors.textMuted}
-            style={styles.noteInput}
+            placeholderTextColor={colors.textMuted}
+            style={[
+              styles.noteInput,
+              {
+                borderColor: colors.border,
+                backgroundColor: colors.bgCard,
+                color: colors.textPrimary,
+              },
+            ]}
           />
 
-          {/* Add to category selector matching 1_UHX4m_3NaFJpp048i3CBCA.png */}
           <TouchableOpacity
-            style={styles.categoryCard}
+            style={[
+              styles.categoryCard,
+              {
+                backgroundColor: colors.primaryTintBg,
+                borderColor: colors.primaryTintBorder,
+              },
+            ]}
             activeOpacity={0.8}
             onPress={() => navigation.navigate('MyCategories', { returnTo: 'PayAmount' })}
           >
-            <Text style={styles.categoryText}>
+            <Text style={[styles.categoryText, { color: colors.textPurple }]}>
               {selectedPayCategory ? `Category: ${selectedPayCategory}` : 'Add to category'}
             </Text>
-            <ChevronDown size={20} color="#C4B5FD" />
+            <ChevronDown size={20} color={colors.textPurple} />
           </TouchableOpacity>
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.disclaimer}>
-            Simulated payment screen — no money will be debited.
+          <Text style={[styles.disclaimer, { color: colors.textMuted }]}>
+            Simulated payment screen — choose a demo bank account next.
           </Text>
           <TouchableOpacity
-            style={[styles.proceedBtn, valid && styles.proceedBtnActive]}
+            style={[
+              styles.proceedBtn,
+              { backgroundColor: valid ? colors.primary : colors.bgCard },
+            ]}
             disabled={!valid}
             activeOpacity={0.85}
-            onPress={onProceed}
+            onPress={() => setShowBankSheet(true)}
           >
-            <Text style={[styles.proceedText, valid && styles.proceedTextActive]}>
+            <Text
+              style={[
+                styles.proceedText,
+                { color: valid ? '#FFFFFF' : colors.textMuted },
+              ]}
+            >
               Proceed To Pay
             </Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+
+      <BankSelectSheet
+        visible={showBankSheet}
+        amount={valid ? numericAmount : 0}
+        selectedBankId={selectedBankId}
+        onSelectBank={(bank) => setSelectedBankId(bank.id)}
+        onAddAccount={() => navigation.navigate('AddBankAccount')}
+        onConfirm={onConfirmBankAndProceed}
+        onClose={() => setShowBankSheet(false)}
+      />
     </SafeAreaView>
   );
 };
@@ -135,7 +175,6 @@ export const PayAmountScreen: React.FC<Props> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: Colors.bg,
   },
   flex: {
     flex: 1,
@@ -166,54 +205,43 @@ const styles = StyleSheet.create({
   recipientName: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.textPrimary,
   },
   bankingName: {
     fontSize: 12.5,
-    color: Colors.textSecondary,
     marginTop: 2,
   },
   amountBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.8,
-    borderColor: Colors.primaryBright,
     borderRadius: Radii.md,
     paddingHorizontal: 14,
     height: 58,
-    backgroundColor: '#12101A',
     marginBottom: 14,
   },
   rupee: {
     fontSize: 22,
     fontWeight: '700',
-    color: Colors.textPrimary,
     marginRight: 8,
   },
   amountInput: {
     flex: 1,
     fontSize: 22,
     fontWeight: '700',
-    color: Colors.textPrimary,
   },
   noteInput: {
     borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: Radii.md,
     paddingHorizontal: 14,
     height: 48,
     fontSize: 14.5,
-    color: Colors.textPrimary,
-    backgroundColor: Colors.bgCard,
     marginBottom: 14,
   },
   categoryCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: Colors.primaryTintBg,
     borderWidth: 1,
-    borderColor: Colors.primaryTintBorder,
     borderRadius: Radii.md,
     paddingHorizontal: 14,
     height: 50,
@@ -221,7 +249,6 @@ const styles = StyleSheet.create({
   categoryText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#DDD6FE',
   },
   footer: {
     paddingHorizontal: Spacing.lg,
@@ -230,25 +257,16 @@ const styles = StyleSheet.create({
   },
   disclaimer: {
     fontSize: 11.5,
-    color: Colors.textMuted,
     textAlign: 'center',
   },
   proceedBtn: {
-    backgroundColor: '#27272A',
     height: 50,
     borderRadius: Radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  proceedBtnActive: {
-    backgroundColor: Colors.primary,
-  },
   proceedText: {
     fontSize: 15.5,
     fontWeight: '700',
-    color: '#71717A',
-  },
-  proceedTextActive: {
-    color: '#FFFFFF',
   },
 });

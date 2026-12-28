@@ -18,29 +18,30 @@ import {
   ChevronRight,
   ChevronUp,
   Copy,
-  GitFork,
   HelpCircle,
   History,
+  Landmark,
   ReceiptText,
   Share2,
-  User,
 } from 'lucide-react-native';
 import { RootStackParamList } from '../constants/types';
 import { DEMO_CONFIG } from '../constants/demoConfig';
 import { useDemoState } from '../hooks/DemoStateContext';
-import { Colors, Radii, Spacing } from '../theme';
+import { Radii, Spacing } from '../theme';
 import { BankLogo, DemoBadge } from '../components';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TransactionDetail'>;
 
 export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { transactions } = useDemoState();
+  const { transactions, colors } = useDemoState();
   const [expanded, setExpanded] = useState(true);
 
   const tx = useMemo(
     () => transactions.find((t) => t.id === route.params.transactionId) ?? transactions[0],
     [transactions, route.params.transactionId]
   );
+
+  const isReceived = tx.direction === 'received';
 
   const copyText = async (label: string, val: string) => {
     await Clipboard.setStringAsync(val);
@@ -49,13 +50,13 @@ export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) 
 
   const shareSummary = async () => {
     await Share.share({
-      message: `[DEMO ONLY — NOT A REAL RECEIPT]\nPayDemo Simulation\nRecipient: ${tx.recipient}\nAmount: ₹${tx.amount}\nRef ID: ${tx.id}\nDate: ${tx.fullDateLabel}`,
+      message: `[DEMO ONLY — NOT A REAL RECEIPT]\nPayDemo Simulation\n${isReceived ? 'Received from' : 'Paid to'}: ${tx.recipient}\nAmount: ₹${tx.amount}\nDemo Ref: ${tx.id}\nDate: ${tx.fullDateLabel}`,
     });
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
-      {/* Green status header with unmistakable DEMO watermark matching 1_BSYAdvfuxLHlOIW7OYsjww.png */}
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={['bottom']}>
+      {/* Green status header with unmistakable DEMO watermark matching image_4.png */}
       <View style={styles.greenHeader}>
         <SafeAreaView edges={['top']}>
           <View style={styles.watermarkStrip}>
@@ -79,73 +80,96 @@ export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) 
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Main Paid To Card */}
-        <View style={styles.card}>
-          <Text style={styles.paidToLabel}>
-            {tx.direction === 'received' ? 'Received from' : 'Paid to'}
+        {/* Main Receipt Card matching image_4.png */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.bgCardAlt, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.paidToLabel, { color: colors.textPrimary }]}>
+            {isReceived ? 'Received from' : 'Paid to'}
           </Text>
 
           <View style={styles.recipientRow}>
-            <View style={styles.purpleAvatar}>
-              <User size={22} color="#FFFFFF" />
+            <View
+              style={[
+                styles.initialsAvatar,
+                { backgroundColor: isReceived ? '#38BDF8' : colors.primary },
+              ]}
+            >
+              <Text style={styles.initialsText}>
+                {tx.initials ?? tx.recipient.slice(0, 2).toUpperCase()}
+              </Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.recipientName}>{tx.recipient}</Text>
-              <Text style={styles.handle}>{tx.handle}</Text>
+              <Text style={[styles.recipientName, { color: colors.textPrimary }]}>
+                {tx.recipient}
+              </Text>
+              <Text style={[styles.handle, { color: colors.textSecondary }]}>
+                {tx.handle}
+              </Text>
             </View>
-            <Text style={styles.amount}>
+            <Text style={[styles.amount, { color: colors.textPrimary }]}>
               ₹{Number.isInteger(tx.amount) ? tx.amount.toLocaleString('en-IN') : tx.amount.toFixed(2)}
             </Text>
           </View>
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-          {/* Accordion header */}
           <TouchableOpacity
             style={styles.detailsHeader}
             onPress={() => setExpanded((e) => !e)}
           >
             <View style={styles.detailsLeft}>
-              <ReceiptText size={18} color="#C4B5FD" />
-              <Text style={styles.detailsTitle}>Payment details (Simulated)</Text>
+              <ReceiptText size={18} color={colors.textPrimary} />
+              <Text style={[styles.detailsTitle, { color: colors.textPrimary }]}>
+                {isReceived ? 'Transfer Details (Demo)' : 'Payment Details (Demo)'}
+              </Text>
             </View>
             {expanded ? (
-              <ChevronUp size={20} color="#E4E4E7" />
+              <ChevronUp size={20} color={colors.textPrimary} />
             ) : (
-              <ChevronDown size={20} color="#E4E4E7" />
+              <ChevronDown size={20} color={colors.textPrimary} />
             )}
           </TouchableOpacity>
 
           {expanded ? (
             <View style={styles.detailsBody}>
-              <Text style={styles.metaLabel}>Demo Transaction ID</Text>
+              <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>
+                PayDemo Transaction ID
+              </Text>
               <View style={styles.copyRow}>
-                <Text style={styles.metaVal}>{tx.id}</Text>
+                <Text style={[styles.metaVal, { color: colors.textPrimary }]}>{tx.id}</Text>
                 <TouchableOpacity onPress={() => copyText('Demo Tx ID', tx.id)}>
-                  <Copy size={16} color={Colors.textPurple} />
+                  <Copy size={16} color={colors.textPurple} />
                 </TouchableOpacity>
               </View>
 
-              <Text style={[styles.metaLabel, { marginTop: 14 }]}>
-                {tx.direction === 'received' ? 'Credited to' : 'Debited from'}
+              <Text style={[styles.metaLabel, { color: colors.textSecondary, marginTop: 14 }]}>
+                {isReceived ? 'Credited to' : 'Debited from'}
               </Text>
               <View style={styles.bankRow}>
                 <BankLogo
                   initials={tx.bankShortName.slice(0, 2).toUpperCase()}
                   color={tx.bankColor}
-                  size={30}
+                  size={34}
                 />
                 <View style={{ flex: 1 }}>
                   <View style={styles.bankTopLine}>
-                    <Text style={styles.metaVal}>{tx.maskedAccount}</Text>
-                    <Text style={styles.metaVal}>
+                    <Text style={[styles.metaVal, { color: colors.textPrimary }]}>
+                      {tx.maskedAccount}
+                    </Text>
+                    <Text style={[styles.metaVal, { color: colors.textPrimary }]}>
                       ₹{Number.isInteger(tx.amount) ? tx.amount : tx.amount.toFixed(2)}
                     </Text>
                   </View>
-                  <View style={[styles.copyRow, { marginTop: 4 }]}>
-                    <Text style={styles.utrText}>UTR: {tx.utr}</Text>
+                  <View style={[styles.copyRow, { marginTop: 5 }]}>
+                    <Text style={[styles.utrText, { color: colors.textSecondary }]}>
+                      UTR: {tx.utr}
+                    </Text>
                     <TouchableOpacity onPress={() => copyText('Demo UTR', tx.utr)}>
-                      <Copy size={15} color={Colors.textPurple} />
+                      <Copy size={15} color={colors.textPurple} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -153,82 +177,80 @@ export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) 
             </View>
           ) : null}
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-          {/* 4 circular action buttons matching reference */}
+          {/* Action buttons matching image_4.png */}
           <View style={styles.actionsRow}>
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() =>
-                navigation.navigate('PayAmount', {
-                  recipient: tx.recipient,
-                  bankingName: tx.bankingName,
-                  handle: tx.handle,
-                })
-              }
-            >
-              <View style={styles.actionCircle}>
-                <ArrowUpRight size={20} color="#C084FC" />
-              </View>
-              <Text style={styles.actionLabel}>Pay Again</Text>
-            </TouchableOpacity>
+            {isReceived ? (
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => navigation.navigate('CheckBalance')}
+              >
+                <View style={[styles.actionCircle, { backgroundColor: colors.primaryTintBgStrong }]}>
+                  <Landmark size={20} color={colors.textPurple} />
+                </View>
+                <Text style={[styles.actionLabel, { color: colors.textPrimary }]}>
+                  Check Balance
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() =>
+                  navigation.navigate('PayAmount', {
+                    recipient: tx.recipient,
+                    bankingName: tx.bankingName,
+                    handle: tx.handle,
+                  })
+                }
+              >
+                <View style={[styles.actionCircle, { backgroundColor: colors.primaryTintBgStrong }]}>
+                  <ArrowUpRight size={20} color={colors.textPurple} />
+                </View>
+                <Text style={[styles.actionLabel, { color: colors.textPrimary }]}>
+                  Pay Again
+                </Text>
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity
               style={styles.actionBtn}
               onPress={() => navigation.navigate('MainTabs', { screen: 'History' })}
             >
-              <View style={styles.actionCircle}>
-                <History size={20} color="#C084FC" />
+              <View style={[styles.actionCircle, { backgroundColor: colors.primaryTintBgStrong }]}>
+                <History size={20} color={colors.textPurple} />
               </View>
-              <Text style={styles.actionLabel}>View History</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => navigation.navigate('SplitExpenses')}
-            >
-              <View style={styles.actionCircle}>
-                <GitFork size={20} color="#C084FC" />
-              </View>
-              <Text style={styles.actionLabel}>Split Expense</Text>
+              <Text style={[styles.actionLabel, { color: colors.textPrimary }]}>
+                View History
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.actionBtn} onPress={shareSummary}>
-              <View style={styles.actionCircle}>
-                <Share2 size={19} color="#C084FC" />
+              <View style={[styles.actionCircle, { backgroundColor: colors.primaryTintBgStrong }]}>
+                <Share2 size={19} color={colors.textPurple} />
               </View>
-              <Text style={styles.actionLabel}>Share Demo</Text>
+              <Text style={[styles.actionLabel, { color: colors.textPrimary }]}>
+                Share Demo
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Add To Category purple strip */}
         <TouchableOpacity
-          style={styles.categoryBar}
-          onPress={() =>
-            navigation.navigate('MyCategories', {
-              transactionId: tx.id,
-              returnTo: 'TransactionDetail',
-            })
-          }
-        >
-          <Text style={styles.categoryText}>
-            {tx.category ? `Category: ${tx.category}` : 'Add To Category'}
-          </Text>
-          <ChevronDown size={20} color="#C4B5FD" />
-        </TouchableOpacity>
-
-        {/* Support card */}
-        <TouchableOpacity
-          style={styles.supportCard}
+          style={[
+            styles.supportCard,
+            { backgroundColor: colors.bgCardAlt, borderColor: colors.border },
+          ]}
           onPress={() => navigation.navigate('Settings')}
         >
-          <HelpCircle size={20} color="#E4E4E7" />
-          <Text style={styles.supportText}>Contact PayDemo Support</Text>
-          <ChevronRight size={20} color={Colors.textMuted} style={{ marginLeft: 'auto' }} />
+          <HelpCircle size={20} color={colors.textPrimary} />
+          <Text style={[styles.supportText, { color: colors.textPrimary }]}>
+            Contact PayDemo Support
+          </Text>
+          <ChevronRight size={20} color={colors.textMuted} style={{ marginLeft: 'auto' }} />
         </TouchableOpacity>
 
-        <Text style={styles.footerText}>
+        <Text style={[styles.footerText, { color: colors.textMuted }]}>
           UI PROTOTYPE ONLY • NO REAL FINANCIAL TRANSACTION OCCURRED
         </Text>
       </ScrollView>
@@ -239,10 +261,9 @@ export const TransactionDetailScreen: React.FC<Props> = ({ navigation, route }) 
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: Colors.bg,
   },
   greenHeader: {
-    backgroundColor: Colors.successHeader,
+    backgroundColor: '#388E3D',
   },
   watermarkStrip: {
     backgroundColor: 'rgba(0,0,0,0.28)',
@@ -281,49 +302,46 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
-    backgroundColor: Colors.bgCard,
     borderRadius: Radii.lg,
     borderWidth: 1,
-    borderColor: Colors.border,
     padding: 16,
   },
   paidToLabel: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-    marginBottom: 12,
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 14,
   },
   recipientRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  purpleAvatar: {
+  initialsAvatar: {
     width: 44,
     height: 44,
-    borderRadius: 14,
-    backgroundColor: Colors.primary,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  recipientName: {
+  initialsText: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: '#FFFFFF',
+  },
+  recipientName: {
+    fontSize: 16,
+    fontWeight: '600',
   },
   handle: {
-    fontSize: 12,
-    color: Colors.textSecondary,
+    fontSize: 12.5,
     marginTop: 2,
   },
   amount: {
     fontSize: 19,
     fontWeight: '800',
-    color: Colors.textPrimary,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.border,
     marginVertical: 16,
   },
   detailsHeader: {
@@ -337,16 +355,14 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   detailsTitle: {
-    fontSize: 14.5,
+    fontSize: 15,
     fontWeight: '600',
-    color: Colors.textPrimary,
   },
   detailsBody: {
     marginTop: 14,
   },
   metaLabel: {
     fontSize: 12,
-    color: Colors.textSecondary,
   },
   copyRow: {
     flexDirection: 'row',
@@ -355,9 +371,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   metaVal: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '600',
-    color: Colors.textPrimary,
   },
   bankRow: {
     flexDirection: 'row',
@@ -370,68 +385,45 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   utrText: {
-    fontSize: 12.5,
-    color: Colors.textSecondary,
+    fontSize: 13,
   },
   actionsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
   },
   actionBtn: {
     flex: 1,
     alignItems: 'center',
-    gap: 7,
+    gap: 8,
   },
   actionCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.primaryTintBgStrong,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionLabel: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '500',
-    color: '#E4E4E7',
     textAlign: 'center',
-  },
-  categoryBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: Colors.primaryTintBg,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-    borderColor: Colors.primaryTintBorder,
-    paddingHorizontal: 16,
-    height: 50,
-  },
-  categoryText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#DDD6FE',
   },
   supportCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: Colors.bgCard,
     borderRadius: Radii.md,
     borderWidth: 1,
-    borderColor: Colors.border,
     paddingHorizontal: 16,
-    height: 52,
+    height: 54,
   },
   supportText: {
     fontSize: 14.5,
     fontWeight: '600',
-    color: Colors.textPrimary,
   },
   footerText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: Colors.textMuted,
     textAlign: 'center',
     marginTop: 8,
     letterSpacing: 0.5,

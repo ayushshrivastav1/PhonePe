@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1F1F1F" id="meta-theme" />
+  <title>PayDemo — Interactive Mobile UI</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #080707;
+      color: #FFFFFF;
+    }
+    button, input { font-family: inherit; color: inherit; }
+    button { background: none; border: none; cursor: pointer; }
+
+    /* Desktop presentation frame vs true full-screen mobile */
+    .stage {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0E0D12;
+      gap: 28px;
+      padding: 0;
+    }
+    .side-panel { display: none; }
+    .phone {
+      width: 100%;
+      height: 100dvh;
+      background: #080707;
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    @media (min-width: 720px) {
+      .stage { padding: 20px; }
+      .side-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: 260px;
+        background: #17161C;
+        border: 1px solid #2A2832;
+        border-radius: 20px;
+        padding: 18px;
+      }
+      .phone {
+        width: 360px;
+        height: min(780px, calc(100dvh - 40px));
+        border-radius: 30px;
+        border: 6px solid #262424;
+        box-shadow: 0 28px 70px rgba(0,0,0,0.55);
+      }
+    }
+
+    .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    .scroll::-webkit-scrollbar { width: 3px; }
+    .scroll::-webkit-scrollbar-thumb { background: #2E2C2C; border-radius: 3px; }
+
+    /* Theme Variables */
+    .phone {
+      --bg: #080707;
+      --bg-header-1: #1F1F1F;
+      --bg-header-2: #181818;
+      --bg-header-3: #0F0F0F;
+      --card: #262424;
+      --card-alt: #1A1919;
+      --border: #343232;
+      --divider: #1C1B1B;
+      --text: #FFFFFF;
+      --text-2: #A8A6A6;
+      --text-3: #787676;
+      --tab-bg: #1A1919;
+      --tab-active: #FFFFFF;
+      --tab-inactive: #A8A6A6;
+      --purple: #8522EE;
+      --purple-top: #670FC4;
+      --purple-deep: #5303A7;
+      --purple-text: #A87BFF;
+      --hi-bg: #1B0F4A;
+      --hi-border: #2E1E6B;
+      --hi-sub: #C4B5FD;
+      --cat-bg: #1F1739;
+      --refer-bg: #4E1D00;
+      --refer-fg: #FED7AA;
+      --wave-1: #0F0918;
+      --wave-2: #1B112B;
+      --wave-stroke: #26183D;
+      --hero-eyebrow: #D4D4D8;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .phone.light {
+      --bg: #F8F7FC;
+      --bg-header-1: #4B158F;
+      --bg-header-2: #5E1CB2;
+      --bg-header-3: #431180;
+      --card: #FFFFFF;
+      --card-alt: #F2EFF9;
+      --border: #E5E0EE;
+      --divider: #EAE6F0;
+      --text: #141218;
+      --text-2: #5B5668;
+      --text-3: #7E788C;
+      --tab-bg: #FFFFFF;
+      --tab-active: #5303A7;
+      --tab-inactive: #5B5668;
+      --purple: #7B22E2;
+      --purple-top: #7620D8;
+      --purple-deep: #5303A7;
+      --purple-text: #5F259F;
+      --hi-bg: #EFE9FB;
+      --hi-border: #D4C2F2;
+      --hi-sub: #6D28D9;
+      --cat-bg: #E7DDF8;
+      --refer-bg: #FFEDD5;
+      --refer-fg: #9A3412;
+      --wave-1: #4B158F;
+      --wave-2: #6321B8;
+      --wave-stroke: rgba(255,255,255,0.12);
+      --hero-eyebrow: #EDE9FE;
+    }
+
+    .demo-badge {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #332208;
+      border: 1px solid #6B460E;
+      color: #F59E0B;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .phone.light .demo-badge {
+      background: #FEF3C7;
+      border-color: #F59E0B;
+      color: #92400E;
+    }
+    .tile {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      height: 54px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease;
+    }
+    .tile:active { transform: scale(0.93); }
+    .p-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, var(--purple-top), var(--purple-deep));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.12s ease;
+    }
+    .p-circle:active { transform: scale(0.92); }
+    .tab-bar {
+      flex-shrink: 0;
+      height: calc(64px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--tab-bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+    .tab-btn {
+      flex: 1;
+      height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+    }
+    .qr-fab {
+      width: 54px;
+      height: 54px;
+      border-radius: 27px;
+      background: var(--purple);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(133,34,238,0.45);
+    }
+    .pill-btn {
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #23212B;
+      border: 1px solid #383546;
+      color: #E4E4E7;
+    }
+    .pill-btn.active { background: #8522EE; border-color: #9B30FF; color: #FFFFFF; }
+    .row { display: flex; align-items: center; }
+    .between { display: flex; align-items: center; justify-content: space-between; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; text-align: center; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .lbl { font-size: 11.5px; line-height: 1.28; margin-top: 6px; font-weight: 500; color: var(--text); }
+    .sec-title { font-size: 16px; font-weight: 700; color: var(--text); }
+    .muted { color: var(--text-2); }
+    .search-pill {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 999px; padding: 0 14px; height: 46px;
+    }
+    .search-pill input {
+      flex: 1; background: transparent; border: none; outline: none;
+      font-size: 14.5px; color: var(--text);
+    }
+    .chip-scroll {
+      display: flex; gap: 10px; overflow-x: auto; margin-top: 16px; padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-scroll::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px 11px; font-size: 12.5px; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <aside class="side-panel">
+      <div class="between">
+        <span style="font-size:16px;font-weight:800;">PayDemo</span>
+        <span class="demo-badge">DEMO</span>
+      </div>
+      <p style="font-size:12px;color:#A8A6A6;line-height:1.45;">
+        Interactive mobile UI preview with Dark &amp; Light themes and live transaction-to-History sync. Simulated UI only — no real UPI or banking.
+      </p>
+      <button onclick="toggleTheme()" id="side-theme-btn" style="padding:9px 12px;border-radius:10px;background:#8522EE;color:#FFF;font-size:12.5px;font-weight:700;">
+        Switch to Light Mode
+      </button>
+      <div style="font-size:11px;font-weight:700;color:#8E8C99;letter-spacing:0.8px;text-transform:uppercase;">Screens</div>
+      <div id="side-pills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+    </aside>
+
+    <main class="phone" id="phone">
+      <div id="body" class="scroll"></div>
+      <nav id="tabs" class="tab-bar"></nav>
+    </main>
+  </div>
+
+  <script>
+    const ICONS = {
+      back: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>`,
+      help: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.7 2.7 0 0 1 5.3.9c0 1.8-2.6 2.3-2.6 3.9" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1" fill="currentColor" stroke="none"/></svg>`,
+      sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#FDE047" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,
+      moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>`,
+      search: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>`,
+      mic: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke-linecap="round"/></svg>`,
+      toMobile: `<svg width="30" height="32" viewBox="0 0 32 34"><g transform="rotate(-12 16 17)"><rect x="7" y="3" width="18" height="28" rx="4" fill="#EDE9FE"/><rect x="10" y="6.5" width="12" height="19" rx="1.5" fill="#C4B5FD"/><path d="M13 11.5C12.5 13 13.8 16.5 15.8 18.5C17.5 20 19.5 20.5 20.5 19.5L19.2 17.8C18.8 17.5 18.2 17.8 17.8 18.1C16.7 17.3 15.5 15.8 14.9 14.4C15.3 14.1 15.5 13.5 15.2 13.1L13.8 11.3Z" fill="#5303A7"/><circle cx="16" cy="28" r="1.2" fill="#5303A7"/></g></svg>`,
+      toBank: `<svg width="32" height="30" viewBox="0 0 32 30"><path d="M4 11L16 3L28 11Z" fill="#EDE9FE"/><rect x="5" y="11" width="22" height="2.5" rx="1" fill="#C4B5FD"/><rect x="7" y="14" width="3.6" height="10" rx=".8" fill="#EDE9FE"/><rect x="14.2" y="14" width="3.6" height="10" rx=".8" fill="#EDE9FE"/><rect x="21.4" y="14" width="3.6" height="10" rx=".8" fill="#EDE9FE"/><rect x="4" y="24" width="24" height="3" rx="1.2" fill="#C4B5FD"/></svg>`,
+      wallet: `<svg width="32" height="30" viewBox="0 0 32 30"><rect x="6" y="4" width="18" height="11" rx="2" fill="#C4B5FD" transform="rotate(-10 15 9)"/><text x="11" y="11" font-size="7.5" font-weight="bold" fill="#5303A7">₹</text><rect x="4" y="9" width="24" height="17" rx="4" fill="#EDE9FE"/><rect x="19" y="14" width="10" height="7" rx="3.5" fill="#8B5CF6"/><circle cx="22.2" cy="17.5" r="1.4" fill="#fff"/></svg>`,
+      checkBal: `<svg width="28" height="30" viewBox="0 0 28 30"><rect x="4" y="2" width="20" height="25" rx="4" fill="#C4B5FD"/><rect x="6.5" y="5" width="15" height="19" rx="2.5" fill="#EDE9FE"/><text x="9.8" y="19.5" font-size="14" font-weight="900" fill="#5303A7">₹</text></svg>`,
+      mobileRec: `<svg width="26" height="34" viewBox="0 0 26 34"><rect x="3" y="2" width="20" height="30" rx="4" fill="#3B82F6"/><rect x="5.5" y="5" width="15" height="22" rx="2" fill="#1E3A8A"/><path d="M14.5 9L9 17h4l-1.5 6L17 15h-4Z" fill="#FACC15"/><circle cx="13" cy="29.5" r="1.2" fill="#BFDBFE"/></svg>`,
+      rentHouse: `<svg width="34" height="32" viewBox="0 0 34 32"><path d="M6 15L17 6L28 15V28H6Z" fill="#E0F2FE"/><path d="M3 16L17 4L31 16L28.5 18.5L17 9L5.5 18.5Z" fill="#EF4444"/><rect x="13.5" y="18" width="7" height="10" rx="1" fill="#2563EB"/></svg>`,
+      elecBulb: `<svg width="28" height="34" viewBox="0 0 28 34"><circle cx="14" cy="13" r="10" fill="#F59E0B"/><path d="M9 17c0 4 1.5 5 1.5 8h7c0-3 1.5-4 1.5-8Z" fill="#FBBF24"/><path d="M11 14l3 5 3-5" stroke="#FEF3C7" stroke-width="1.8" fill="none"/><rect x="10" y="24" width="8" height="2.5" rx="1" fill="#D4D4D8"/><rect x="11" y="27.5" width="6" height="2.5" rx="1" fill="#A1A1AA"/></svg>`,
+      loanBag: `<svg width="34" height="34" viewBox="0 0 34 34"><path d="M10 9l4-4h4l2 4Z" fill="#B45309"/><path d="M14 9C8 12 6 20 8 27c2 3 14 3 15 0 1-7-1-15-6-18Z" fill="#D97706"/><rect x="18" y="16" width="13" height="13" rx="2.5" fill="#3B82F6"/><rect x="18" y="16" width="13" height="4" rx="1.5" fill="#1D4ED8"/><text x="20.2" y="26.5" font-size="7.8" font-weight="bold" fill="#fff">31</text></svg>`,
+      simCard: `<svg width="28" height="32" viewBox="0 0 28 32"><g transform="rotate(-12 14 16)"><path d="M6 3h12l5 5v20H6Z" fill="#DC2626" stroke="#FCA5A5" stroke-width=".8"/><rect x="9.5" y="13" width="10" height="11" rx="1.8" fill="#FBBF24"/><path d="M14.5 13v11M9.5 18.5h10" stroke="#B45309" stroke-width=".9"/></g></svg>`,
+      personalLoan: `<svg width="34" height="34" viewBox="0 0 34 34"><circle cx="13" cy="10" r="4.5" fill="#FDBA74"/><path d="M5 29c0-9 3-12 8-12s8 3 8 12Z" fill="#8B5CF6"/><path d="M22 16c-4 2-5 7-4 12 1 2 10 2 11 0 1-5-1-10-5-12Z" fill="#D97706"/></svg>`,
+      mfLoan: `<svg width="36" height="34" viewBox="0 0 36 34"><rect x="4" y="18" width="6" height="12" rx="1.5" fill="#2DD4BF"/><rect x="12" y="12" width="6" height="18" rx="1.5" fill="#14B8A6"/><rect x="20" y="6" width="6" height="24" rx="1.5" fill="#0D9488"/><path d="M25 18c-4 2-5 6-4 11 1 2 10 2 11 0 1-5-1-9-5-11Z" fill="#D97706"/></svg>`,
+      goldLoan: `<svg width="36" height="34" viewBox="0 0 36 34"><circle cx="13" cy="22" r="6" fill="#F59E0B"/><circle cx="13" cy="22" r="3.5" fill="#FDE047"/><circle cx="16" cy="13" r="5" fill="#FBBF24"/><circle cx="16" cy="13" r="2.8" fill="#FEF08A"/><path d="M24 16c-4 2-5 7-4 12 1 2 11 2 12 0 1-5-1-10-6-12Z" fill="#D97706"/></svg>`,
+      creditScore: `<svg width="40" height="32" viewBox="0 0 40 32"><path d="M5 24A15 15 0 0 1 14 10" stroke="#EF4444" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M14 10A15 15 0 0 1 26 10" stroke="#38BDF8" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M26 10A15 15 0 0 1 35 24" stroke="#22C55E" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M20 22l8-8" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="22" r="2.5" fill="#fff"/><rect x="7" y="21" width="26" height="9" rx="2.5" fill="#FACC15"/><text x="10" y="28" font-size="6.8" font-weight="900" fill="#111827">Latest</text></svg>`,
+      fastag: `<svg width="38" height="34" viewBox="0 0 38 34"><text x="5" y="8" font-size="6.5" font-weight="900" fill="#2DD4BF">FASTag</text><path d="M7 22l3-8h17l4 8Z" fill="#2DD4BF"/><rect x="5" y="20" width="28" height="8" rx="3" fill="#14B8A6"/><circle cx="11" cy="28" r="3" fill="#0F172A" stroke="#5EEAD4" stroke-width="1.2"/><circle cx="27" cy="28" r="3" fill="#0F172A" stroke="#5EEAD4" stroke-width="1.2"/></svg>`,
+      creditVideo: `<svg width="144" height="96" viewBox="0 0 150 96"><path d="M20 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#FDE68A"/><g transform="rotate(-6 68 48)"><rect x="34" y="20" width="72" height="54" rx="8" fill="#2563EB"/><path d="M64 36l18 11-18 11Z" fill="#fff"/><rect x="40" y="66" width="60" height="3.5" rx="1.75" fill="#EF4444"/></g><circle cx="102" cy="52" r="24" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="2"/><path d="M84 56A18 18 0 0 1 94 37" stroke="#EF4444" stroke-width="6" fill="none"/><path d="M94 37A18 18 0 0 1 110 37" stroke="#FACC15" stroke-width="6" fill="none"/><path d="M110 37A18 18 0 0 1 120 56" stroke="#22C55E" stroke-width="6" fill="none"/><path d="M102 55l8-13" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/><circle cx="102" cy="55" r="3" fill="#111827"/></svg>`,
+      goldRates: `<svg width="160" height="112" viewBox="0 0 160 112" preserveAspectRatio="xMidYMax slice" style="width:100%;height:100%;display:block;"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FACC15" stop-opacity=".55"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect width="160" height="112" fill="#080600"/><path d="M0 95L22 86L40 90L62 66L78 72L102 48L118 54L144 20L160 28V112H0Z" fill="url(#gg)"/><path d="M0 95L22 86L40 90L62 66L78 72L102 48L118 54L144 20L160 28" stroke="#FDE047" stroke-width="2.2" fill="none"/><circle cx="144" cy="20" r="4" fill="#FEF08A"/><rect x="82" y="84" width="34" height="12" rx="2" fill="#EAB308" stroke="#FEF08A" stroke-width=".8"/><rect x="110" y="84" width="34" height="12" rx="2" fill="#CA8A04" stroke="#FEF08A" stroke-width=".8"/><rect x="96" y="71" width="34" height="13" rx="2" fill="#FACC15" stroke="#FEF08A" stroke-width=".8"/><text x="102" y="80.5" font-size="7.5" font-weight="bold" fill="#713F12">24K</text></svg>`,
+      cbCards: `<svg width="74" height="54" viewBox="0 0 78 58"><g transform="rotate(-12 24 30)"><rect x="6" y="8" width="34" height="46" rx="5" fill="#141312" stroke="#D4AF37" stroke-width="1.1"/><rect x="13" y="24" width="16" height="12" rx="2" fill="#EAB308" opacity=".8"/></g><g transform="rotate(6 52 30)"><rect x="34" y="10" width="34" height="46" rx="5" fill="#2E1B7A" stroke="#818CF8" stroke-width="1.1"/><rect x="42" y="26" width="14" height="10" rx="2" fill="#FACC15" opacity=".85"/></g></svg>`,
+      waves: `<svg width="100%" height="180" viewBox="0 0 360 180" preserveAspectRatio="none" style="position:absolute;top:0;left:0;pointer-events:none;">${Array.from({length:14},(_,i)=>`<path d="M0 ${i*13} Q45 ${i*13+8} 90 ${i*13} T180 ${i*13} T270 ${i*13} T360 ${i*13}" stroke="var(--wave-stroke)" stroke-width="1.2" fill="none" opacity="0.8"/>`).join('')}</svg>`,
+      qrGlyph: `<svg width="26" height="26" viewBox="0 0 26 26"><path d="M3 8V5a2 2 0 0 1 2-2h3M18 3h3a2 2 0 0 1 2 2v3M23 18v3a2 2 0 0 1-2 2h-3M8 23H5a2 2 0 0 1-2-2v-3" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/><rect x="7.5" y="7.5" width="4.2" height="4.2" rx=".8" stroke="#fff" stroke-width="1.7" fill="none"/><rect x="14.3" y="7.5" width="4.2" height="4.2" rx=".8" stroke="#fff" stroke-width="1.7" fill="none"/><rect x="7.5" y="14.3" width="4.2" height="4.2" rx=".8" stroke="#fff" stroke-width="1.7" fill="none"/><rect x="14.3" y="14.3" width="2" height="2" fill="#fff"/><rect x="16.7" y="16.7" width="2" height="2" fill="#fff"/></svg>`,
+      sipIcon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>`,
+      goldChip: `<svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F59E0B"/><circle cx="12" cy="12" r="7.5" fill="#78350F"/><text x="6.5" y="15" font-size="7.5" font-weight="900" fill="#FDE047">24K</text></svg>`
+    };
+
+    const state = {
+      theme: 'dark',
+      screen: 'home',
+      searchQuery: '',
+      historyQuery: '',
+      pin: '',
+      pinMode: 'pay',
+      pinLength: 4,
+      amount: '205',
+      recipient: 'Metro Enterprises',
+      handle: 'metro.demo@paydemo',
+      selectedCategory: 'Shopping',
+      bankName: 'HDFC Demo Bank',
+      masked: 'XXXX 1426',
+      selectedBankId: 'hdfc',
+      banks: [
+        { id: 'hdfc', initials: 'HD', color: '#1E3A8A', name: 'HDFC Demo Bank', masked: 'XXXX 1426', pinLen: 4, balance: 48620.80 },
+        { id: 'sbi', initials: 'SB', color: '#1D4ED8', name: 'State Bank of India', masked: 'XXXX 2302', pinLen: 6, balance: 24850.50 },
+        { id: 'axis', initials: 'AX', color: '#881337', name: 'Axis Demo Bank', masked: 'XXXX 0239', pinLen: 4, balance: 19340.50 }
+      ],
+      balance: 48620.80,
+      torch: false,
+      scratched: false,
+      unreadAlerts: 3,
+      alerts: [
+        { id: 'a1', title: 'Demo payment of ₹205 simulated', body: 'Paid to Metro Enterprises (UI simulation only).', time: '49 mins ago', read: false },
+        { id: 'a2', title: 'Electricity bill due in 4 days', body: 'City Power Board demo bill of ₹1,480 ready.', time: '3 hours ago', read: false },
+        { id: 'a3', title: 'Unlock ₹200 Demo Scratch Card', body: 'Tap Offers & Rewards to reveal your bonus.', time: '1 day ago', read: false },
+        { id: 'a4', title: 'Received ₹1,136 from Priya Verma', body: 'Dinner split credited to SBI Demo.', time: '1 day ago', read: true }
+      ],
+      txs: [
+        { id: 'DEMO-100205', recipient: 'Metro Enterprises', handle: 'metro.demo@paydemo', amount: 205, dir: 'paid', time: '49 mins ago', bank: 'HDFC', bankColor: '#1E3A8A', hi: true, cat: 'Shopping' },
+        { id: 'DEMO-100152', recipient: 'CloudLearn Hub', handle: 'cloudlearn.demo@paydemo', amount: 152.52, dir: 'paid', time: '8 hours ago', bank: 'HDFC', bankColor: '#1E3A8A', hi: true, cat: 'Hobbies' },
+        { id: 'DEMO-101136', recipient: 'Priya Verma', handle: 'priya.demo@paydemo', amount: 1136, dir: 'received', time: '1 day ago', bank: 'SBI', bankColor: '#1D4ED8', hi: false, cat: 'Food' },
+        { id: 'DEMO-100130', recipient: 'CloudPlay One', handle: 'cloudplay.demo@paydemo', amount: 130, dir: 'autopay', time: '1 day ago', bank: 'SBI', bankColor: '#1D4ED8', hi: false, cat: 'Bills' },
+        { id: 'DEMO-100300', recipient: 'Rohan Sharma', handle: 'rohan.demo@paydemo', amount: 300, dir: 'paid', time: '2 days ago', bank: 'HDFC', bankColor: '#1E3A8A', hi: false, cat: 'Party' }
+      ],
+      chats: [
+        { date: 'May 06, 2026', amount: 145, time: '8:38 PM' },
+        { date: 'September 19, 2026', amount: 20, time: '1:57 PM' }
+      ]
+    };
+
+    const SCREENS = [
+      ['home','Home'],['scan','Scan QR'],['search','Search'],['balance','Check Balance'],
+      ['addbank','Add Bank'],['setpin','Set PIN'],['bankselect','Bank Select'],['pinpad','Demo PIN'],['balres','Balance'],
+      ['send','Send Money'],['chat','Chat'],['pay','Pay'],['receipt','Receipt'],
+      ['history','History'],['alerts','Alerts'],['recharge','Recharge'],['electricity','Electricity'],
+      ['offers','Offers'],['profile','Profile'],['settings','Settings']
+    ];
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.getElementById('phone').classList.toggle('light', state.theme === 'light');
+      document.getElementById('meta-theme').setAttribute('content', state.theme === 'dark' ? '#1F1F1F' : '#4B158F');
+      document.getElementById('side-theme-btn').textContent = state.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+      render();
+    }
+
+    function go(screen) {
+      state.screen = screen;
+      if (screen === 'pinpad') state.pin = '';
+      render();
+    }
+
+    function startPay(recipient, handle, amount) {
+      state.recipient = recipient;
+      state.handle = handle;
+      if (amount) state.amount = String(amount);
+      go('pay');
+    }
+
+    function openPin(mode, len, bank, masked, bal) {
+      state.pinMode = mode;
+      state.pinLength = len || 4;
+      if (bank) state.bankName = bank;
+      if (masked) state.masked = masked;
+      if (bal != null) state.balance = bal;
+      state.pin = '';
+      go('pinpad');
+    }
+
+    function recordTx(recipient, handle, amount, cat) {
+      const id = 'DEMO-' + Math.floor(100000 + Math.random() * 899999);
+      state.txs.unshift({
+        id, recipient, handle, amount, dir: 'paid', time: 'Just now',
+        bank: 'HDFC', bankColor: '#1E3A8A', hi: true, cat: cat || state.selectedCategory || 'Transfer'
+      });
+      state.alerts.unshift({
+        id: 'a-' + Date.now(),
+        title: 'Demo payment of ₹' + amount + ' simulated',
+        body: 'Paid to ' + recipient + ' (' + handle + '). Added to History.',
+        time: 'Just now', read: false
+      });
+      state.unreadAlerts = state.alerts.filter(a => !a.read).length;
+    }
+
+    function pressPin(k) {
+      if (k === 'back') state.pin = state.pin.slice(0, -1);
+      else if (k === 'ok') {
+        if (state.pin.length < state.pinLength) return;
+        if (state.pinMode === 'balance') return go('balres');
+        if (state.pinMode === 'setup') return go('home');
+        const amt = parseFloat(state.amount) || 205;
+        recordTx(state.recipient, state.handle, amt, state.selectedCategory);
+        return go('receipt');
+      } else if (state.pin.length < state.pinLength) state.pin += k;
+      render();
+    }
+
+    function tabBtn(name, label, active) {
+      const c = active ? 'var(--tab-active)' : 'var(--tab-inactive)';
+      let svg = '';
+      if (name === 'home') svg = `<svg width="21" height="21" viewBox="0 0 24 24" fill="${active?c:'none'}" stroke="${c}" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>`;
+      if (name === 'search') svg = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${active?2.5:1.9}"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>`;
+      if (name === 'alerts') svg = `<span style="position:relative;display:inline-flex;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${active?2.3:1.8}"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>${state.unreadAlerts>0?`<span style="position:absolute;top:-5px;right:-7px;min-width:16px;height:16px;border-radius:8px;background:#22C55E;color:#052E16;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--tab-bg);">${state.unreadAlerts}</span>`:''}</span>`;
+      if (name === 'history') svg = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${active?2.4:1.8}"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>`;
+      return `<button class="tab-btn" onclick="go('${name}')" style="color:${c};font-weight:${active?700:500};">${svg}<span>${label}</span></button>`;
+    }
+
+    function view() {
+      const s = state.screen;
+      const isDark = state.theme === 'dark';
+
+      if (s === 'home') return `
+        <div style="background:linear-gradient(180deg,var(--bg-header-1) 0%,var(--bg-header-2) 65%,var(--bg-header-3) 100%);padding:calc(10px + env(safe-area-inset-top,0px)) 16px 0;text-align:center;color:#FFF;">
+          <div class="between" style="margin-bottom:8px;">
+            <button onclick="go('profile')" style="width:36px;height:36px;border-radius:18px;background:#F5B400;color:#FFF;font-weight:800;font-size:17px;position:relative;">A
+              <span style="position:absolute;bottom:-2px;right:-3px;width:16px;height:16px;border-radius:8px;background:#111;border:1.5px solid #FFF;display:flex;align-items:center;justify-content:center;">
+                <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="1.5"><rect x="1" y="1" width="4" height="4"/><rect x="7" y="1" width="4" height="4"/><rect x="1" y="7" width="4" height="4"/><rect x="7" y="7" width="4" height="4"/></svg>
+              </span>
+            </button>
+            <div class="row" style="gap:9px;">
+              <span class="demo-badge">DEMO</span>
+              <button onclick="toggleTheme()" aria-label="Toggle theme" style="width:30px;height:30px;border-radius:15px;background:rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:center;">${isDark?ICONS.sun:ICONS.moon}</button>
+              <button onclick="go('settings')" style="color:#FFF;">${ICONS.help}</button>
+            </div>
+          </div>
+          <div style="font-size:12.5px;color:var(--hero-eyebrow);">All you need is your Debit or Demo ID</div>
+          <div style="font-size:22px;font-weight:700;letter-spacing:-0.3px;margin-top:4px;color:#FFF;">Set your Demo PIN instantly</div>
+          <button onclick="go('setpin')" style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:700;color:#FFF;">
+            Proceed <span style="width:24px;height:24px;border-radius:12px;background:#FFF;display:inline-flex;align-items:center;justify-content:center;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </span>
+          </button>
+          <div style="margin-top:6px;height:78px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;">
+            <svg width="310" height="84" viewBox="0 0 310 86">
+              <path d="M0 86Q28 42 74 52Q108 18 154 36Q194 14 236 42Q272 28 310 56V86Z" fill="${isDark?'#151515':'rgba(255,255,255,0.08)'}"/>
+              <path d="M40 24l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#FBBF24"/>
+              <path d="M250 18l4 9 9 4-9 4-4 9-4-9-9-4 9-4Z" fill="#F59E0B"/>
+              <rect x="78" y="40" width="32" height="2.5" rx="1.25" fill="#F59E0B" opacity=".75"/>
+              <g transform="translate(142,8) rotate(12)">
+                <rect width="58" height="80" rx="11" fill="#818CF8"/>
+                <rect x="5" y="6" width="48" height="68" rx="7" fill="#EEF2FF"/>
+                <path d="M21 42l18 6-18 16 4-14Z" fill="#F97316"/>
+                <path d="M21 42l18 6-14 2Z" fill="#16A34A"/>
+              </g>
+              <rect x="108" y="32" width="58" height="18" rx="9" fill="#10B981"/>
+              <circle cx="123" cy="41" r="2.5" fill="#fff"/><circle cx="137" cy="41" r="2.5" fill="#fff"/><circle cx="151" cy="41" r="2.5" fill="#fff"/>
+            </svg>
+          </div>
+        </div>
+
+        <div style="padding:16px 16px 14px;">
+          <div class="between" style="margin-bottom:14px;">
+            <span class="sec-title">Money Transfers</span>
+            <button onclick="go('offers')" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:var(--refer-bg);color:var(--refer-fg);font-size:11.5px;font-weight:700;">
+              <span style="width:16px;height:16px;border-radius:8px;background:#F55E00;color:#FFF;display:inline-flex;align-items:center;justify-content:center;font-size:9px;">₹</span>Refer → ₹200
+            </button>
+          </div>
+          <div class="grid4">
+            <button onclick="go('send')" style="display:flex;flex-direction:column;align-items:center;">
+              <div class="p-circle">${ICONS.toMobile}<span style="position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:6px;background:#22C55E;border:2px solid var(--bg);"></span></div>
+              <span class="lbl">To Mobile<br/>Number</span>
+            </button>
+            <button onclick="go('addbank')" style="display:flex;flex-direction:column;align-items:center;">
+              <div class="p-circle">${ICONS.toBank}</div>
+              <span class="lbl">To Bank &amp;<br/>Self A/c</span>
+            </button>
+            <button onclick="go('offers')" style="display:flex;flex-direction:column;align-items:center;">
+              <div class="p-circle">${ICONS.wallet}<span style="position:absolute;top:-5px;background:#F55E00;color:#FFF;font-size:9px;font-weight:800;padding:1px 6px;border-radius:5px;">Offer</span></div>
+              <span class="lbl">Demo<br/>Wallet</span>
+            </button>
+            <button onclick="go('balance')" style="display:flex;flex-direction:column;align-items:center;">
+              <div class="p-circle">${ICONS.checkBal}</div>
+              <span class="lbl">Check<br/>Balance</span>
+            </button>
+          </div>
+          <div class="chip-scroll">
+            <button onclick="go('offers')" class="chip"><span style="width:26px;height:26px;border-radius:7px;background:#113026;display:inline-flex;align-items:center;justify-content:center;">${ICONS.sipIcon}</span>Daily Mutual Fund SIP @ ₹10</button>
+            <button onclick="go('offers')" class="chip">${ICONS.goldChip}Restart Daily Gold Saving</button>
+          </div>
+        </div>
+
+        <div style="height:1px;background:var(--divider);margin:0 16px;"></div>
+
+        <div style="padding:16px;">
+          <div class="sec-title" style="margin-bottom:13px;">Recharge &amp; Bills</div>
+          <div class="grid4">
+            <button onclick="go('recharge')"><div class="tile">${ICONS.mobileRec}</div><div class="lbl">Mobile<br/>Recharge</div></button>
+            <button onclick="startPay('Rent Demo','rent.demo@paydemo',8500)"><div class="tile">${ICONS.rentHouse}</div><div class="lbl">Rent via Credit<br/>Card</div></button>
+            <button onclick="go('electricity')"><div class="tile">${ICONS.elecBulb}</div><div class="lbl">Electricity<br/>Bill</div></button>
+            <button onclick="startPay('Loan EMI Demo','loan.demo@paydemo',2400)"><div class="tile">${ICONS.loanBag}</div><div class="lbl">Loan<br/>Repayment</div></button>
+          </div>
+          <div class="row" style="gap:10px;margin-top:14px;">
+            <button onclick="go('recharge')" style="flex:1;height:46px;border-radius:12px;background:var(--card);border:1px solid var(--border);padding:0 10px 0 12px;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;">
+              <span>Buy Prepaid SIM: Delivered</span>${ICONS.simCard}
+            </button>
+            <button onclick="go('recharge')" style="height:46px;padding:0 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--purple-text);font-size:13px;font-weight:700;">More →</button>
+          </div>
+        </div>
+
+        <div style="height:1px;background:var(--divider);margin:0 16px;"></div>
+
+        <div style="padding:16px 16px 24px;">
+          <div class="sec-title" style="margin-bottom:13px;">Loans</div>
+          <div class="grid4">
+            <button onclick="go('offers')"><div class="tile">${ICONS.personalLoan}</div><div class="lbl">Personal<br/>Loan</div></button>
+            <button onclick="go('offers')"><div class="tile">${ICONS.mfLoan}</div><div class="lbl">Mutual Funds<br/>Loan</div></button>
+            <button onclick="go('offers')"><div class="tile">${ICONS.goldLoan}</div><div class="lbl">Gold<br/>Loan</div></button>
+            <button onclick="go('offers')"><div class="tile">${ICONS.creditScore}</div><div class="lbl">Credit<br/>Score</div></button>
+          </div>
+          <button onclick="go('send')" style="width:100%;margin-top:18px;padding:14px;border-radius:14px;background:var(--hi-bg);border:1px solid var(--hi-border);display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;">
+            <div>
+              <div style="font-size:14px;font-weight:700;color:var(--text);">Send Money &amp; Chat Threads</div>
+              <div style="font-size:12px;color:var(--purple-text);margin-top:2px;">Every simulated payment saves directly to History</div>
+            </div>
+            <span style="width:32px;height:32px;border-radius:16px;background:var(--purple);color:#FFF;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">→</span>
+          </button>
+          <div style="text-align:center;font-size:11px;color:var(--text-3);margin-top:16px;">DEMO MODE — No real money or banks</div>
+        </div>
+      `;
+
+      if (s === 'search') {
+        const services = [
+          { label: 'Mobile Recharge', cat: 'Recharge', go: () => go('recharge') },
+          { label: 'Electricity Bill', cat: 'Bills', go: () => go('electricity') },
+          { label: 'Check Balance', cat: 'Banking', go: () => go('balance') },
+          { label: 'Send Money', cat: 'Transfer', go: () => go('send') },
+          { label: 'Add Bank Account', cat: 'Banking', go: () => go('addbank') },
+          { label: 'Offers & Rewards', cat: 'Rewards', go: () => go('offers') },
+          { label: 'Settings & Theme', cat: 'Account', go: () => go('settings') }
+        ];
+        const q = state.searchQuery.trim().toLowerCase();
+        const hits = q ? services.filter(x => x.label.toLowerCase().includes(q) || x.cat.toLowerCase().includes(q)) : [];
+        return `
+        <div style="padding:calc(12px + env(safe-area-inset-top,0px)) 16px 20px;">
+          <div class="between" style="margin-bottom:16px;"><h1 style="font-size:22px;font-weight:700;">Search</h1><button onclick="go('settings')">${ICONS.help}</button></div>
+          <div class="search-pill" style="margin-bottom:22px;">
+            <button onclick="${q ? `state.searchQuery='';render()` : `go('home')`}">${ICONS.back}</button>
+            <input value="${state.searchQuery}" oninput="state.searchQuery=this.value;render();" placeholder="Search for 'bills'" />
+            ${ICONS.mic}
+          </div>
+          ${q ? hits.map(h => `
+            <button onclick="state.screen='${h.label.includes('Mobile')?'recharge':h.label.includes('Electric')?'electricity':h.label.includes('Balance')?'balance':h.label.includes('Send')?'send':h.label.includes('Bank')?'addbank':h.label.includes('Offer')?'offers':'settings'}';render()" style="width:100%;padding:13px 0;border-bottom:1px solid var(--divider);display:flex;justify-content:space-between;text-align:left;">
+              <div><div style="font-size:14.5px;font-weight:600;">${h.label}</div><div class="muted" style="font-size:11.5px;">${h.cat}</div></div>
+              <span class="muted">→</span>
+            </button>
+          `).join('') || `<div class="muted" style="text-align:center;margin-top:32px;font-size:13.5px;">No demo services match "${state.searchQuery}"</div>` : `
+            <div class="sec-title" style="font-size:15px;margin-bottom:13px;">Popular</div>
+            <div class="grid4" style="margin-bottom:26px;">
+              <button onclick="go('offers')"><div class="tile">${ICONS.creditScore}</div><div class="lbl">Credit<br/>Score</div></button>
+              <button onclick="go('recharge')"><div class="tile">${ICONS.mobileRec}</div><div class="lbl">Mobile<br/>Recharge</div></button>
+              <button onclick="startPay('Loan EMI Demo','loan.demo@paydemo',2400)"><div class="tile">${ICONS.loanBag}</div><div class="lbl">Loan<br/>Repayment</div></button>
+              <button onclick="startPay('FASTag Demo','fastag.demo@paydemo',500)"><div class="tile">${ICONS.fastag}</div><div class="lbl">FASTag<br/>Recharge</div></button>
+            </div>
+            <div class="sec-title" style="font-size:15px;margin-bottom:13px;">New for you</div>
+            <div class="grid2">
+              <button onclick="go('offers')" style="border-radius:16px;overflow:hidden;text-align:left;background:var(--card-alt);border:1px solid var(--border);">
+                <div style="height:110px;background:var(--card);display:flex;align-items:center;justify-content:center;">${ICONS.creditVideo}</div>
+                <div style="padding:12px;"><div style="font-weight:700;font-size:14px;">Check credit video</div><div class="muted" style="font-size:12px;margin-top:3px;">Get custom insights on your score</div></div>
+              </button>
+              <button onclick="go('offers')" style="border-radius:16px;overflow:hidden;text-align:left;background:var(--card-alt);border:1px solid var(--border);">
+                <div style="height:110px;background:#080600;">${ICONS.goldRates}</div>
+                <div style="padding:12px;"><div style="font-weight:700;font-size:14px;">Track gold rates</div><div class="muted" style="font-size:12px;margin-top:3px;">See real-time price trends</div></div>
+              </button>
+            </div>
+          `}
+        </div>`;
+      }
+
+      if (s === 'history') {
+        const q = state.historyQuery.trim().toLowerCase();
+        const rows = q ? state.txs.filter(t => t.recipient.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q)) : state.txs;
+        return `
+        <div style="padding:calc(10px + env(safe-area-inset-top,0px)) 16px 20px;">
+          <div class="between" style="margin-bottom:8px;"><span class="demo-badge">DEMO HISTORY</span><button onclick="go('settings')">${ICONS.help}</button></div>
+          <div class="between" style="margin-bottom:14px;">
+            <h1 style="font-size:22px;font-weight:700;">History</h1>
+            <span style="font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--border);">↓ My Statements</span>
+          </div>
+          <div class="search-pill" style="padding-right:8px;margin-bottom:14px;">
+            ${ICONS.search}
+            <input value="${state.historyQuery}" oninput="state.historyQuery=this.value;render();" placeholder="Search transactions" />
+            <button onclick="startPay('Quick Demo Store','quick.demo@paydemo',150)" style="width:30px;height:30px;border-radius:15px;background:var(--purple);color:#FFF;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;">+</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:${'8px'};">
+            ${rows.map(tx => `
+              <button onclick="state.activeTx='${tx.id}';go('receipt')" style="width:100%;display:flex;align-items:center;gap:12px;padding:13px;text-align:left;${tx.hi ? 'background:var(--hi-bg);border:1px solid var(--hi-border);border-radius:14px;' : 'border-bottom:1px solid var(--divider);'}">
+                <span style="width:40px;height:40px;border-radius:${tx.hi?'20px':'12px'};background:${tx.hi?'rgba(133,34,238,0.18)':'var(--card)'};border:${tx.hi?'none':'1px solid var(--border)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  ${tx.hi ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--purple-text)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke-linecap="round"/></svg>` : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${tx.dir==='received'?'#22C55E':'var(--text)'}" stroke-width="2.2"><path d="${tx.dir==='received'?'M17 7L7 17M15 17H7V9':'M7 17L17 7M9 7h8v8'}" stroke-linecap="round"/></svg>`}
+                </span>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:12px;color:${tx.hi?'var(--hi-sub)':'var(--text-2)'};">${tx.dir==='received'?'Received from':tx.dir==='autopay'?'Payment to · AUTOPAY':'Paid to'}</div>
+                  <div style="font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${tx.recipient}</div>
+                  <div style="font-size:11.5px;margin-top:3px;color:${tx.hi?'var(--hi-sub)':'var(--text-3)'};">${tx.time} • ${tx.cat}</div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                  <div style="font-size:15px;font-weight:700;color:${tx.dir==='received'?'#22C55E':'var(--text)'};">${tx.dir==='received'?'+ ':''}₹${tx.amount}</div>
+                  <div style="display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:6px;">
+                    <span style="font-size:10.5px;color:${tx.hi?'var(--hi-sub)':'var(--text-3)'};">${tx.dir==='received'?'Credited':'Debited'}</span>
+                    <span style="width:16px;height:16px;border-radius:4px;background:${tx.bankColor};color:#FFF;font-size:8px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">${tx.bank[0]}</span>
+                  </div>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        </div>`;
+      }
+
+      if (s === 'alerts') return `
+        <div style="padding:calc(12px + env(safe-area-inset-top,0px)) 16px 20px;">
+          <div class="between" style="margin-bottom:14px;">
+            <div>
+              <div class="row" style="gap:8px;"><h1 style="font-size:22px;font-weight:700;">Alerts</h1><span class="demo-badge">DEMO</span></div>
+              <div class="muted" style="font-size:12px;margin-top:2px;">${state.unreadAlerts > 0 ? state.unreadAlerts + ' unread updates' : 'All caught up'}</div>
+            </div>
+            ${state.unreadAlerts > 0 ? `<button onclick="state.alerts.forEach(a=>a.read=true);state.unreadAlerts=0;render();" style="font-size:12px;font-weight:600;color:var(--purple-text);padding:6px 10px;border-radius:999px;background:var(--hi-bg);border:1px solid var(--hi-border);">Mark read</button>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${state.alerts.map(a => `
+              <div style="padding:13px;border-radius:14px;background:${a.read?'var(--card)':'var(--hi-bg)'};border:1px solid ${a.read?'var(--border)':'var(--hi-border)'};">
+                <div class="between"><span style="font-size:14px;font-weight:700;">${a.title}</span>${a.read?'':'<span style="width:8px;height:8px;border-radius:4px;background:#22C55E;"></span>'}</div>
+                <div class="muted" style="font-size:12.5px;margin-top:4px;line-height:1.4;">${a.body}</div>
+                <div style="font-size:11px;color:var(--text-3);margin-top:6px;">${a.time}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+
+      if (s === 'scan') return `
+        <div style="height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px));background:#121215;color:#FFF;">
+          <div class="between">
+            <div class="row" style="gap:12px;"><button onclick="go('home')">${ICONS.back}</button><div><div style="font-size:17px;font-weight:700;">Scan any QR</div><div style="font-size:11.5px;color:#A8A6A6;">PayDemo • Instant Scan • Demo Mode</div></div></div>
+            <button onclick="go('settings')">${ICONS.help}</button>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;">
+            <button onclick="startPay('Metro Enterprises','metro.demo@paydemo','205')" style="width:244px;height:244px;border-radius:22px;position:relative;background:${state.torch?'rgba(254,249,195,0.09)':'rgba(255,255,255,0.04)'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;">
+              <span style="position:absolute;top:8px;left:8px;width:36px;height:36px;border-top:4px solid #9B30FF;border-left:4px solid #9B30FF;border-top-left-radius:14px;"></span>
+              <span style="position:absolute;top:8px;right:8px;width:36px;height:36px;border-top:4px solid #9B30FF;border-right:4px solid #9B30FF;border-top-right-radius:14px;"></span>
+              <span style="position:absolute;bottom:8px;left:8px;width:36px;height:36px;border-bottom:4px solid #9B30FF;border-left:4px solid #9B30FF;border-bottom-left-radius:14px;"></span>
+              <span style="position:absolute;bottom:8px;right:8px;width:36px;height:36px;border-bottom:4px solid #9B30FF;border-right:4px solid #9B30FF;border-bottom-right-radius:14px;"></span>
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="rgba(168,85,247,0.4)" stroke-width="1.4"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+              <span style="font-size:12px;color:#A8A6A6;padding:0 20px;text-align:center;">Tap frame to simulate a demo QR scan</span>
+              <span class="demo-badge">SIMULATED</span>
+            </button>
+            <div class="row" style="gap:44px;margin-top:32px;font-size:12.5px;">
+              <button onclick="startPay('RoastBean Cafe','roastbean.demo@paydemo','140')" style="display:flex;flex-direction:column;align-items:center;gap:8px;color:#FFF;"><span style="width:48px;height:48px;border-radius:24px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>Upload QR</button>
+              <button onclick="state.torch=!state.torch;render();" style="display:flex;flex-direction:column;align-items:center;gap:8px;color:#FFF;"><span style="width:48px;height:48px;border-radius:24px;background:${state.torch?'#FDE047':'rgba(255,255,255,0.14)'};display:flex;align-items:center;justify-content:center;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="${state.torch?'#111':'#fff'}" stroke-width="2"><path d="M18 6 6 18M7 3h10l-2 6H9zM9 9v10a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V9"/></svg></span>${state.torch?'Torch On':'Torch'}</button>
+            </div>
+          </div>
+          <div style="text-align:center;font-size:10.5px;font-weight:700;color:#787676;letter-spacing:0.8px;">DEMO QR SCANNER | NO REAL CAMERA</div>
+        </div>`;
+
+      if (s === 'send') return `
+        <div style="height:100%;display:flex;flex-direction:column;position:relative;">
+          <div style="position:relative;overflow:hidden;background:linear-gradient(180deg,var(--wave-1),var(--wave-2),var(--bg));padding:calc(10px + env(safe-area-inset-top,0px)) 16px 14px;color:#FFF;">
+            ${ICONS.waves}
+            <div class="between" style="position:relative;margin-bottom:10px;"><button onclick="go('home')">${ICONS.back}</button><span class="demo-badge">DEMO</span></div>
+            <div style="position:relative;margin-bottom:12px;">
+              <div style="font-size:22px;font-weight:700;">Send Money</div>
+              <div style="font-size:12.5px;opacity:0.82;margin-top:2px;">to any demo handle • PayDemo • Instant</div>
+            </div>
+            <div class="search-pill" style="position:relative;">${ICONS.search}<span class="muted" style="font-size:14px;">Start a new payment from here</span></div>
+          </div>
+          <button onclick="go('offers')" class="row" style="width:100%;padding:14px 16px;gap:12px;border-bottom:1px solid var(--divider);text-align:left;">
+            <span style="width:38px;height:38px;border-radius:10px;background:#E4E4E7;color:#111;display:flex;align-items:center;justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2"><path d="M4 3h16v18l-3-2-2 2-3-2-3 2-2-2-3 2Z"/></svg></span>
+            <span style="font-size:15px;font-weight:600;">Split expenses</span>
+            <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;background:#2563EB;color:#FFF;">New</span>
+          </button>
+          <div style="padding:14px 16px 8px;font-size:11px;font-weight:600;color:var(--text-2);letter-spacing:1.2px;text-transform:uppercase;">Payments &amp; Chat</div>
+          <div style="padding:0 16px;">
+            ${[['RS','#7C3AED','Rohan Sharma','Hi','22/12/26'],['PV','#DB2777','Priya Verma','Paid ₹1,136 for dinner','21/12/26'],['VS','#0284C7','Vikram Singh','Paid ₹145','19/12/26'],['AN','#059669','Ananya Nair','Thanks for splitting!','15/12/26']].map(([i,c,n,m,d])=>`
+              <button onclick="go('chat')" class="row" style="width:100%;gap:12px;padding:12px 0;text-align:left;border-bottom:1px solid var(--divider);">
+                <span style="width:46px;height:46px;border-radius:23px;background:${c};color:#FFF;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;">${i}<span style="position:absolute;bottom:-3px;background:#FFF;color:#111;font-size:6.5px;font-weight:900;padding:0 4px;border-radius:4px;">DEMO</span></span>
+                <div style="flex:1;"><div style="font-size:15px;font-weight:600;">${n}</div><div class="muted" style="font-size:12.5px;margin-top:2px;">${m}</div></div>
+                <span style="font-size:11.5px;color:var(--text-3);">${d}</span>
+              </button>
+            `).join('')}
+          </div>
+          <button onclick="startPay('New Demo Contact','contact.demo@paydemo','')" style="position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--purple);color:#FFF;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:700;box-shadow:0 4px 16px rgba(133,34,238,0.45);">+ New Payment</button>
+        </div>`;
+
+      if (s === 'chat') return `
+        <div style="height:100%;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="row" style="gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--divider);">
+              <button onclick="go('send')">${ICONS.back}</button>
+              <span style="width:36px;height:36px;border-radius:18px;background:#0284C7;color:#FFF;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;">VS</span>
+              <div style="flex:1;"><div style="font-weight:700;font-size:15px;">Vikram Singh</div><div class="muted" style="font-size:11.5px;">Demo Contact</div></div>
+            </div>
+            <div style="margin:12px;padding:12px;border-radius:12px;background:#5303A7;color:#FFF;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div><div style="font-size:13px;font-weight:700;">This contact is in Demo Mode</div><div style="font-size:11px;opacity:.85;">Simulated chat — no real money sent</div></div>
+              <span style="font-size:11.5px;font-weight:700;background:#18181B;padding:6px 12px;border-radius:6px;">Invite</span>
+            </div>
+            <div style="padding:4px 16px;">
+              ${state.chats.map(c => `
+                <div style="text-align:center;font-size:11px;color:var(--text-2);margin:12px 0 8px;">${c.date}</div>
+                <div style="display:flex;justify-content:flex-end;">
+                  <button onclick="startPay('Vikram Singh','vikram.demo@paydemo','${c.amount}')" style="width:210px;padding:14px;border-radius:16px;background:linear-gradient(135deg,#8522EE,#5303A7);color:#FFF;text-align:left;">
+                    <div style="font-size:23px;font-weight:800;">₹${c.amount}</div>
+                    <div class="between" style="font-size:10.5px;margin-top:12px;opacity:.9;"><span>✓ PAID • DEMO</span><span>${c.time}</span></div>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="row" style="gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--tab-bg);border-top:1px solid var(--border);">
+            <span style="font-size:18px;font-weight:700;color:#22C55E;">₹</span>
+            <input id="chat-amt" placeholder="Enter amount" type="number" style="flex:1;background:transparent;border:none;outline:none;font-size:15px;color:var(--text);" />
+            <button onclick="const v=parseFloat(document.getElementById('chat-amt').value)||25;state.chats.push({date:'Today (Demo)',amount:v,time:'Just now'});recordTx('Vikram Singh','vikram.demo@paydemo',v,'Transfer');state.activeTx=state.txs[0].id;go('receipt');" style="background:var(--purple);color:#FFF;padding:8px 18px;border-radius:999px;font-size:13px;font-weight:800;">PAY</button>
+          </div>
+        </div>`;
+
+      if (s === 'balance') return `
+        <div style="padding:calc(10px + env(safe-area-inset-top,0px)) 16px 24px;">
+          <div class="between" style="margin-bottom:12px;"><button onclick="go('home')">${ICONS.back}</button><span class="demo-badge">DEMO DATA</span></div>
+          <h1 style="font-size:22px;font-weight:700;margin-bottom:16px;">Check Balance</h1>
+          <div class="between" style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:16px;">
+            <div><div style="font-size:14.5px;font-weight:700;">Lifetime Free Credit Card →</div><div class="muted" style="font-size:12px;margin-top:3px;">Save 1%* on Scan &amp; Pay (Demo)</div></div>
+            ${ICONS.cbCards}
+          </div>
+          ${[['HD','#1E3A8A','HDFC Demo Bank','XXXX 1426',48620.80],['SB','#1D4ED8','State Bank of India','XXXX 2302',24850.50]].map(([i,c,n,m,b])=>`
+            <button onclick="openPin('balance',4,'${n}','${m}',${b})" class="row" style="width:100%;gap:12px;padding:14px 0;border-bottom:1px solid var(--divider);text-align:left;">
+              <span style="width:36px;height:36px;border-radius:18px;background:${c};color:#FFF;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;">${i}</span>
+              <div style="flex:1;"><div style="font-size:15px;font-weight:600;">${n}</div><div class="muted" style="font-size:12px;">${m}</div></div>
+              <span style="font-size:13.5px;font-weight:700;color:var(--purple-text);">Check</span>
+            </button>
+          `).join('')}
+          <button onclick="go('addbank')" class="row" style="width:100%;gap:12px;padding:14px 0;border-bottom:1px solid var(--divider);text-align:left;">
+            <span style="width:36px;height:36px;border-radius:10px;background:var(--card);display:flex;align-items:center;justify-content:center;">${ICONS.toBank.replace(/width="32" height="30"/,'width="20" height="19"')}</span>
+            <span style="flex:1;font-size:15px;font-weight:600;">Bank Account</span>
+            <span style="font-size:13.5px;font-weight:700;color:var(--purple-text);">Add Now</span>
+          </button>
+          <div style="margin-top:22px;border-radius:20px;padding:20px;background:linear-gradient(135deg,#4C1D95,#8522EE);color:#FFF;">
+            <span style="font-size:10px;font-weight:800;background:#F59E0B;color:#111;padding:2px 8px;border-radius:999px;">DEMO OFFER</span>
+            <div style="font-size:19px;font-weight:800;margin-top:10px;">Zero Fee Demo Transfers</div>
+            <div style="font-size:12.5px;opacity:.9;margin-top:4px;">Practice every payment flow in Dark &amp; Light mode.</div>
+          </div>
+        </div>`;
+
+      if (s === 'addbank') return `
+        <div style="padding:calc(10px + env(safe-area-inset-top,0px)) 16px 24px;">
+          <div class="between" style="margin-bottom:12px;"><button onclick="go('balance')">${ICONS.back}</button><button onclick="go('settings')">${ICONS.help}</button></div>
+          <h1 style="font-size:22px;font-weight:700;margin-bottom:14px;">Add new bank account</h1>
+          <div class="search-pill" style="margin-bottom:20px;">${ICONS.search}<span class="muted" style="font-size:14px;">Search by bank name</span></div>
+          <div style="font-size:11px;font-weight:600;color:var(--text-2);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:16px;">Popular Banks</div>
+          <div class="grid3">
+            ${[['SB','#1D4ED8','State Bank of India'],['CB','#B91C1C','Central Bank'],['IP','#7F1D1D','India Post Bank'],['AP','#DC2626','Airtel Payments'],['BI','#0369A1','Bank Of India'],['BB','#EA580C','Bank Of Baroda'],['PN','#9F1239','Punjab National'],['UB','#1E40AF','Union Bank'],['HD','#1E3A8A','HDFC Demo']].map(([i,c,n])=>`
+              <button onclick="go('setpin')" style="display:flex;flex-direction:column;align-items:center;gap:7px;">
+                <span style="width:56px;height:56px;border-radius:28px;background:var(--card);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;">
+                  <span style="width:40px;height:40px;border-radius:20px;background:${c};color:#FFF;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;">${i}</span>
+                </span>
+                <span style="font-size:11.5px;line-height:1.25;">${n}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>`;
+
+      if (s === 'setpin') return `
+        <div style="height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));">
+          <div>
+            <div class="between" style="margin-bottom:18px;"><span class="demo-badge">DEMO SETUP</span><button onclick="go('home')" style="font-size:14px;font-weight:700;color:var(--purple-text);">Skip</button></div>
+            <h1 style="font-size:21px;font-weight:700;">Set Demo PIN To Test Flows</h1>
+            <p class="muted" style="font-size:13px;margin-top:6px;line-height:1.45;">Select a simulated verification method. No real ID number or debit card is required.</p>
+            <div class="row" style="gap:10px;margin:20px 0 16px;"><span style="width:28px;height:28px;border-radius:14px;background:#D97706;color:#FFF;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;">IB</span><span style="font-size:15px;font-weight:700;">Indian Demo Bank - 4117</span></div>
+            <div style="border-top:1px solid var(--divider);border-bottom:1px solid var(--divider);">
+              <div class="row" style="gap:12px;padding:16px 0;border-bottom:1px solid var(--divider);"><span style="width:42px;height:42px;border-radius:10px;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;">ID</span><div style="flex:1;"><div style="font-size:14.5px;font-weight:600;">Demo ID linked with bank</div><div class="muted" style="font-size:12px;">Simulated option for onboarding preview</div></div><span style="width:22px;height:22px;border-radius:11px;background:#22C55E;color:#052E16;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;">✓</span></div>
+              <div class="row" style="gap:12px;padding:16px 0;"><span style="width:42px;height:42px;border-radius:10px;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;">CC</span><div style="flex:1;"><div style="font-size:14.5px;font-weight:600;">Demo Debit / ATM Card</div><div class="muted" style="font-size:12px;">Simulated card option</div></div><span style="width:20px;height:20px;border-radius:10px;border:2px solid var(--text-3);"></span></div>
+            </div>
+          </div>
+          <div>
+            <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--text-3);margin-bottom:10px;">SIMULATED DEMO FLOW • NOT REAL UPI</div>
+            <button onclick="openPin('setup',6,'Indian Demo Bank','XXXX 4117')" style="width:100%;height:50px;border-radius:8px;background:var(--purple);color:#FFF;font-size:15.5px;font-weight:700;">Continue</button>
+          </div>
+        </div>`;
+
+      if (s === 'bankselect') {
+        const amt = parseFloat(state.amount) || 205;
+        return `
+        <div style="height:100%;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,0.55);">
+          <div style="background:var(--bg);border-top-left-radius:22px;border-top-right-radius:22px;overflow:hidden;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));">
+            <div class="between" style="padding:16px;border-bottom:1px solid var(--divider);">
+              <div>
+                <div class="row" style="gap:8px;"><span style="font-size:16px;font-weight:700;">Total Payable</span><span class="demo-badge">DEMO</span></div>
+                <div class="muted" style="font-size:11.5px;margin-top:2px;">Select a demo account to simulate payment</div>
+              </div>
+              <div class="row" style="gap:12px;">
+                <span style="font-size:21px;font-weight:800;">₹${amt}</span>
+                <button onclick="go('pay')" style="font-size:20px;color:var(--text-2);">✕</button>
+              </div>
+            </div>
+            <div>
+              ${state.banks.map(b => {
+                const sel = b.id === state.selectedBankId;
+                return `
+                <button onclick="state.selectedBankId='${b.id}';state.bankName='${b.name}';state.masked='${b.masked}';state.pinLength=${b.pinLen};state.balance=${b.balance};render();" class="row" style="width:100%;gap:10px;padding:14px 16px;border-bottom:1px solid var(--divider);text-align:left;background:${sel?'var(--hi-bg)':'transparent'};">
+                  <span style="width:38px;height:38px;border-radius:19px;background:${b.color};color:#FFF;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${b.initials}</span>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:14.5px;font-weight:700;">${b.name} - ${b.masked.slice(-4)}</div>
+                    <div class="muted" style="font-size:11.5px;margin-top:2px;">Demo Account • Bal ₹${b.balance.toLocaleString('en-IN')}</div>
+                  </div>
+                  <span style="font-size:14px;font-weight:700;margin-right:4px;">₹${amt}</span>
+                  ${sel ? '<span style="width:22px;height:22px;border-radius:11px;background:#22C55E;color:#FFF;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;">✓</span>' : '<span style="width:22px;height:22px;border-radius:11px;border:2px solid var(--border);display:inline-block;"></span>'}
+                </button>`;
+              }).join('')}
+              <div class="muted" style="padding:12px 16px;font-size:11.5px;">Simulated accounts only — no real bank debit occurs.</div>
+            </div>
+            <button onclick="go('addbank')" style="width:100%;padding:10px;color:var(--purple-text);font-size:14px;font-weight:700;">Add Demo Bank Account</button>
+            <div style="padding:4px 16px 0;">
+              <button onclick="const b=state.banks.find(x=>x.id===state.selectedBankId)||state.banks[0];openPin('pay',b.pinLen,b.name,b.masked,b.balance);" style="width:100%;height:50px;border-radius:999px;background:var(--purple);color:#FFF;font-size:15px;font-weight:800;">PAY ₹${amt} (DEMO)</button>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      if (s === 'pinpad') return `
+        <div style="height:100%;display:flex;flex-direction:column;justify-content:space-between;background:#F2F5FA;color:#0F172A;">
+          <div>
+            <div style="background:#FEF3C7;border-bottom:1px solid #F59E0B;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;font-size:11px;font-weight:700;color:#92400E;text-align:center;">DEMO ONLY: Enter any digits. Never enter a real banking PIN.</div>
+            <div class="between" style="padding:12px 16px 6px;">
+              <span style="font-size:10px;font-weight:800;background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;padding:2px 8px;border-radius:999px;">DEMO PIN PAD</span>
+              <button onclick="go('home')" style="font-size:20px;font-weight:700;color:#1F2937;">✕</button>
+            </div>
+            <div style="padding:0 16px;font-size:13.5px;font-weight:600;color:#1F2937;">${state.bankName} ··· ${state.masked.slice(-4)}</div>
+            <div style="margin:12px 16px;padding:15px;border-radius:16px;background:#E8EDF5;border:1px solid #D6DFEC;display:flex;align-items:center;justify-content:space-between;">
+              <div><div style="font-size:17px;font-weight:800;color:#0F172A;">${state.pinMode==='pay'?'Pay ₹'+state.amount:state.pinMode==='setup'?'Set Demo PIN':'Check Demo Balance'}</div><div style="font-size:12px;color:#475569;margin-top:2px;">${state.pinMode==='pay'?'To '+state.recipient:'Simulation only'}</div></div>
+              <div class="row" style="gap:5px;color:#111827;"><span style="font-size:17px;font-weight:700;">₹</span><span>→</span><span style="width:28px;height:28px;border-radius:7px;background:#1D4ED8;color:#FFF;display:flex;align-items:center;justify-content:center;font-size:13px;">👤</span></div>
+            </div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:16px;font-weight:700;margin-bottom:20px;">Enter your demo PIN (${state.pinLength} digits)</div>
+            <div style="display:flex;justify-content:center;gap:14px;">${Array.from({length:state.pinLength}).map((_,i)=>`<span style="width:20px;height:20px;border-radius:10px;border:1.5px solid #64748B;background:${i<state.pin.length?'#0F172A':'transparent'};display:inline-block;"></span>`).join('')}</div>
+          </div>
+          <div>
+            <div style="text-align:center;font-size:11.5px;color:#64748B;margin-bottom:10px;">Demo screen — never enter a real banking or UPI PIN</div>
+            <div style="background:#E5ECF6;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 10px calc(12px + env(safe-area-inset-bottom,0px));">
+              ${['1','2','3','4','5','6','7','8','9','back','0','ok'].map(k=>`
+                <button onclick="pressPin('${k}')" style="height:54px;border-radius:27px;font-size:${k==='ok'?'16px':'21px'};font-weight:${k==='ok'?'700':'500'};background:${k==='ok'?(state.pin.length===state.pinLength?'#103B8C':'#8CA8DC'):k==='back'?'#CBD8EE':'#FFFFFF'};color:${k==='ok'?'#FFFFFF':'#0F172A'};">${k==='back'?'⌫':k==='ok'?(state.pinMode==='pay'?'Pay':'Check'):k}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>`;
+
+      if (s === 'balres') return `
+        <div style="height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));text-align:center;">
+          <div style="display:flex;flex-direction:column;align-items:center;">
+            <span class="demo-badge" style="margin-bottom:20px;">SYNTHETIC DEMO BALANCE</span>
+            <div style="width:92px;height:92px;border-radius:46px;background:#2E8B3D;color:#FFF;font-size:46px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;">✓</div>
+            <div style="font-size:20px;font-weight:700;line-height:1.3;">Available Balance fetched<br/>successfully</div>
+            <div class="muted" style="font-size:14px;margin-top:14px;">${state.bankName} - ${state.masked.slice(-4)}</div>
+            <div class="muted" style="font-size:12px;margin-top:16px;">Demo Balance</div>
+            <div style="font-size:34px;font-weight:800;margin-top:4px;">₹${state.balance.toLocaleString('en-IN',{minimumFractionDigits:2})}</div>
+            <div style="width:100%;border-radius:18px;padding:18px;background:linear-gradient(135deg,#7E22CE,#4C1D95);color:#FFF;text-align:left;margin-top:26px;">
+              <div style="font-size:20px;font-weight:900;font-style:italic;color:#FDE047;">FASTEST ₹200 DEMO BONUS!</div>
+              <div style="font-size:12px;opacity:.9;margin-top:6px;">Explore interactive scratch cards in Offers.</div>
+            </div>
+          </div>
+          <button onclick="go('home')" style="height:50px;border-radius:12px;background:var(--card);color:var(--purple-text);font-size:15px;font-weight:800;">DONE</button>
+        </div>`;
+
+      if (s === 'pay') return `
+        <div style="height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));">
+          <div>
+            <div class="between" style="margin-bottom:18px;"><div class="row" style="gap:12px;"><button onclick="go('home')">${ICONS.back}</button><span style="font-size:17px;font-weight:700;">Pay</span></div><span class="demo-badge">DEMO</span></div>
+            <div class="row" style="gap:12px;margin-bottom:22px;">
+              <span style="width:44px;height:44px;border-radius:22px;background:#2563EB;color:#FFF;font-weight:800;display:flex;align-items:center;justify-content:center;">${state.recipient.slice(0,2).toUpperCase()}</span>
+              <div><div style="font-size:16px;font-weight:700;">${state.recipient}</div><div class="muted" style="font-size:12.5px;">Demo name: ${state.recipient.toUpperCase()}</div></div>
+            </div>
+            <div class="row" style="border:1.8px solid #9B30FF;border-radius:12px;padding:0 14px;height:58px;background:var(--card);margin-bottom:14px;">
+              <span style="font-size:22px;font-weight:700;margin-right:8px;">₹</span>
+              <input value="${state.amount}" oninput="state.amount=this.value" type="number" placeholder="Enter amount" style="flex:1;background:transparent;border:none;outline:none;font-size:22px;font-weight:700;color:var(--text);" />
+            </div>
+            <input placeholder="Add a message (optional)" style="width:100%;height:48px;border-radius:12px;border:1px solid var(--border);background:var(--card);padding:0 14px;font-size:14px;color:var(--text);outline:none;margin-bottom:14px;" />
+            <div class="between" style="background:var(--cat-bg);border:1px solid var(--hi-border);border-radius:12px;padding:0 14px;height:50px;font-size:14px;font-weight:600;color:var(--purple-text);">
+              <span>Category: ${state.selectedCategory}</span><span>⌄</span>
+            </div>
+          </div>
+          <div>
+            <div class="muted" style="text-align:center;font-size:11.5px;margin-bottom:10px;">Simulated payment — select demo bank next.</div>
+            <button onclick="if((parseFloat(state.amount)||0)>0)go('bankselect')" style="width:100%;height:50px;border-radius:12px;background:var(--purple);color:#FFF;font-size:15.5px;font-weight:700;">Proceed To Pay</button>
+          </div>
+        </div>`;
+
+      if (s === 'receipt') {
+        const tx = state.txs.find(t => t.id === state.activeTx) || state.txs[0];
+        const isRec = tx.dir === 'received';
+        return `
+        <div style="padding-bottom:24px;">
+          <div style="background:#388E3D;color:#FFF;">
+            <div style="background:rgba(0,0,0,0.28);padding:calc(4px + env(safe-area-inset-top,0px)) 10px 4px;font-size:9.5px;font-weight:800;color:#FEF08A;text-align:center;letter-spacing:0.6px;">SIMULATED DEMO RECEIPT • NOT VALID FOR PAYMENT</div>
+            <div class="row" style="padding:14px 16px;gap:12px;">
+              <button onclick="go('history')" style="color:#FFF;">${ICONS.back}</button>
+              <div style="flex:1;"><div style="font-size:15.5px;font-weight:700;">Transaction Successful (DEMO)</div><div style="font-size:12px;color:#DCFCE7;margin-top:2px;">${tx.time}</div></div>
+              <span style="background:#F59E0B;color:#111;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;">DEMO</span>
+            </div>
+          </div>
+          <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+            <div style="background:var(--card-alt);border:1px solid var(--border);border-radius:16px;padding:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:14px;">${isRec?'Received from':'Paid to'}</div>
+              <div class="row" style="gap:12px;">
+                <span style="width:44px;height:44px;border-radius:22px;background:${isRec?'#38BDF8':'var(--purple)'};color:#FFF;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;">${tx.recipient.slice(0,2).toUpperCase()}</span>
+                <div style="flex:1;"><div style="font-size:16px;font-weight:600;">${tx.recipient}</div><div class="muted" style="font-size:12px;">${tx.handle}</div></div>
+                <div style="font-size:19px;font-weight:800;">₹${tx.amount}</div>
+              </div>
+              <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+              <div style="font-size:14.5px;font-weight:600;margin-bottom:10px;">${isRec?'Transfer Details (Demo)':'Payment Details (Demo)'}</div>
+              <div class="muted" style="font-size:12px;">PayDemo Transaction ID</div>
+              <div style="font-size:14px;font-weight:600;margin-top:3px;">${tx.id}</div>
+              <div class="muted" style="font-size:12px;margin-top:12px;">${isRec?'Credited to':'Debited from'}</div>
+              <div style="font-size:13.5px;font-weight:600;margin-top:3px;">DEMO-${state.masked.replace(/\s+/g,'')}  •  UTR: DEMO-54921</div>
+              <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+              <div class="grid3" style="font-size:11.5px;">
+                <button onclick="${isRec?"go('balance')":`startPay('${tx.recipient}','${tx.handle}','${tx.amount}')`}"><div style="width:46px;height:46px;border-radius:23px;background:var(--cat-bg);color:var(--purple-text);margin:0 auto 6px;display:flex;align-items:center;justify-content:center;">${isRec?'🏛':'↗'}</div>${isRec?'Check Balance':'Pay Again'}</button>
+                <button onclick="go('history')"><div style="width:46px;height:46px;border-radius:23px;background:var(--cat-bg);color:var(--purple-text);margin:0 auto 6px;display:flex;align-items:center;justify-content:center;">◷</div>View History</button>
+                <button onclick="alert('[DEMO ONLY — NOT A REAL RECEIPT]\\n${isRec?'Received from':'Paid to'}: ${tx.recipient}\\nAmount: ₹${tx.amount}\\nID: ${tx.id}')"><div style="width:46px;height:46px;border-radius:23px;background:var(--cat-bg);color:var(--purple-text);margin:0 auto 6px;display:flex;align-items:center;justify-content:center;">⤴</div>Share Demo</button>
+              </div>
+            </div>
+            <button onclick="go('settings')" class="between" style="background:var(--card-alt);border:1px solid var(--border);border-radius:12px;padding:0 16px;height:52px;font-size:14px;font-weight:600;"><span>Contact PayDemo Support</span><span class="muted">›</span></button>
+            <div class="muted" style="text-align:center;font-size:10.5px;font-weight:700;margin-top:6px;">UI PROTOTYPE ONLY • NO REAL TRANSACTION</div>
+          </div>
+        </div>`;
+      }
+
+      if (s === 'recharge') return `
+        <div style="padding:calc(10px + env(safe-area-inset-top,0px)) 16px 24px;">
+          <div class="between" style="margin-bottom:14px;"><div class="row" style="gap:12px;"><button onclick="go('home')">${ICONS.back}</button><span style="font-size:17px;font-weight:700;">Mobile Recharge</span></div><span class="demo-badge">DEMO</span></div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px;"><div style="font-size:18px;font-weight:700;">+91 98765 00101</div><div style="font-size:12px;color:var(--purple-text);margin-top:4px;">DemoTel 5G • Prepaid</div></div>
+          ${[[299,'28 days','1.5 GB/day','Bestseller'],[349,'28 days','2 GB/day','True 5G'],[719,'84 days','1.5 GB/day','Value'],[2999,'365 days','2.5 GB/day','Best Annual']].map(([p,v,d,t])=>`
+            <button onclick="startPay('DemoTel 5G Recharge','recharge.demo@paydemo','${p}')" style="width:100%;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;">
+              <div class="row" style="gap:16px;"><span style="font-size:21px;font-weight:800;">₹${p}</span><span style="font-size:12.5px;"><b>${v}</b><br/><span class="muted">Validity</span></span><span style="font-size:12.5px;"><b>${d}</b><br/><span class="muted">Data</span></span><span style="margin-left:auto;font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--cat-bg);color:var(--purple-text);">${t}</span></div>
+            </button>
+          `).join('')}
+        </div>`;
+
+      if (s === 'electricity') return `
+        <div style="padding:calc(10px + env(safe-area-inset-top,0px)) 16px 24px;">
+          <div class="between" style="margin-bottom:14px;"><div class="row" style="gap:12px;"><button onclick="go('home')">${ICONS.back}</button><span style="font-size:17px;font-weight:700;">Electricity Bill</span></div><span class="demo-badge">DEMO</span></div>
+          <div style="background:var(--hi-bg);border:1px solid var(--hi-border);border-radius:16px;padding:16px;">
+            <div class="between" style="margin-bottom:10px;"><span style="font-size:14.5px;font-weight:700;">Simulated Bill Fetched</span><span class="demo-badge">DEMO</span></div>
+            <div class="between" style="font-size:13px;padding:4px 0;"><span class="muted">Board</span><span>City Power Board</span></div>
+            <div class="between" style="font-size:13px;padding:4px 0;"><span class="muted">CA Number</span><span>1004523890</span></div>
+            <div class="between" style="font-size:13px;padding:4px 0;"><span class="muted">Due Date</span><span style="color:#F59E0B;font-weight:700;">28 Dec 2026</span></div>
+            <div class="between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--hi-border);"><span style="font-weight:700;">Amount Payable</span><span style="font-size:21px;font-weight:800;">₹1,480.00</span></div>
+            <button onclick="startPay('City Power Board','citypower.bill@paydemo','1480')" style="width:100%;height:46px;border-radius:12px;background:var(--purple);color:#FFF;font-size:15px;font-weight:700;margin-top:14px;">Proceed To Pay ₹1,480</button>
+          </div>
+        </div>`;
+
+      if (s === 'offers') return `
+        <div style="padding:calc(10px + env(safe-area-inset-top,0px)) 16px 24px;">
+          <div class="between" style="margin-bottom:14px;"><div class="row" style="gap:12px;"><button onclick="go('home')">${ICONS.back}</button><span style="font-size:17px;font-weight:700;">Offers &amp; Rewards</span></div><span class="demo-badge">DEMO</span></div>
+          <div style="border-radius:18px;padding:18px;background:linear-gradient(135deg,#670FC4,#5303A7);color:#FFF;margin-bottom:14px;"><div style="font-size:12px;color:#EDE9FE;">Total Demo Rewards Unlocked</div><div style="font-size:32px;font-weight:800;margin-top:4px;">₹${state.scratched?'200':'0'}</div></div>
+          <button onclick="state.scratched=true;render();" style="width:100%;height:120px;border-radius:16px;background:${state.scratched?'var(--hi-bg)':'linear-gradient(135deg,#8522EE,#312E81)'};border:1px solid var(--hi-border);color:${state.scratched?'var(--text)':'#FFF'};font-weight:800;margin-bottom:14px;">
+            ${state.scratched ? '<div style="font-size:26px;">₹200</div><div style="font-size:12px;color:var(--purple-text);margin-top:4px;">Demo Reward Revealed!</div>' : '<div style="font-size:15px;">Tap to Reveal Scratch Card</div>'}
+          </button>
+          ${[['DEMO200','Flat ₹200 Demo Bonus','Valid till 31 Jan 2027'],['RECHARGE50','₹50 Off First Recharge','On demo recharge ≥ ₹299']].map(([c,t,e])=>`
+            <div class="between" style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;">
+              <div><div style="font-size:14px;font-weight:700;">${t}</div><div class="muted" style="font-size:11.5px;margin-top:2px;">${e}</div></div>
+              <span style="font-size:11px;font-weight:800;padding:6px 9px;border-radius:8px;border:1px dashed #9B30FF;background:var(--cat-bg);color:var(--purple-text);">${c}</span>
+            </div>
+          `).join('')}
+        </div>`;
+
+      if (s === 'profile') return `
+        <div style="padding:calc(10px + env(safe-area-inset-top,0px)) 16px 24px;">
+          <div class="between" style="margin-bottom:14px;"><div class="row" style="gap:12px;"><button onclick="go('home')">${ICONS.back}</button><span style="font-size:17px;font-weight:700;">Profile</span></div><span class="demo-badge">DEMO</span></div>
+          <div class="row" style="gap:14px;background:var(--hi-bg);border:1px solid var(--hi-border);border-radius:16px;padding:16px;margin-bottom:14px;">
+            <span style="width:54px;height:54px;border-radius:27px;background:#F5B400;color:#FFF;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;">A</span>
+            <div><div style="font-size:17px;font-weight:700;">Aarav Mehta</div><div class="muted" style="font-size:12.5px;">+91 98765 00101</div><div style="font-size:12px;color:var(--purple-text);">aarav.demo@paydemo</div></div>
+          </div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;">
+            ${[['Payment Methods','balance'],['Offers & Rewards','offers'],['Demo PIN Setup','setpin'],['Settings & Theme','settings']].map(([l,r],i,a)=>`
+              <button onclick="go('${r}')" class="between" style="width:100%;padding:15px;font-size:14.5px;font-weight:600;border-bottom:${i<a.length-1?'1px solid var(--divider)':'none'};"><span>${l}</span><span class="muted">›</span></button>
+            `).join('')}
+          </div>
+        </div>`;
+
+      return `
+        <div style="padding:calc(10px + env(safe-area-inset-top,0px)) 16px 24px;">
+          <div class="between" style="margin-bottom:14px;"><div class="row" style="gap:12px;"><button onclick="go('home')">${ICONS.back}</button><span style="font-size:17px;font-weight:700;">Settings</span></div><span class="demo-badge">DEMO</span></div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;">
+            <button onclick="toggleTheme()" class="between" style="width:100%;padding:15px;border-bottom:1px solid var(--divider);text-align:left;">
+              <div><div style="font-size:14.5px;font-weight:600;">${state.theme==='dark'?'Dark Theme':'Light Theme'}</div><div class="muted" style="font-size:12px;">Tap to switch appearance instantly</div></div>
+              <span style="padding:5px 12px;border-radius:999px;background:var(--purple);color:#FFF;font-size:12px;font-weight:700;">${state.theme==='dark'?'Dark':'Light'}</span>
+            </button>
+            <div class="between" style="padding:15px;border-bottom:1px solid var(--divider);"><span style="font-size:14.5px;font-weight:600;">Low-RAM Mode (Redmi A2)</span><span style="font-size:12px;font-weight:700;color:#22C55E;">Ready</span></div>
+            <div class="between" style="padding:15px;border-bottom:1px solid var(--divider);"><span style="font-size:14.5px;font-weight:600;">Language</span><span class="muted" style="font-size:13px;">English</span></div>
+            <div class="between" style="padding:15px;"><span style="font-size:14.5px;font-weight:600;">Version</span><span class="muted" style="font-size:13px;">1.0.0 Demo</span></div>
+          </div>
+        </div>`;
+    }
+
+    function render() {
+      const showTabs = ['home','search','alerts','history'].includes(state.screen);
+      document.getElementById('body').innerHTML = view();
+      const tabs = document.getElementById('tabs');
+      tabs.style.display = showTabs ? 'flex' : 'none';
+      if (showTabs) {
+        tabs.innerHTML =
+          tabBtn('home','Home',state.screen==='home') +
+          tabBtn('search','Search',state.screen==='search') +
+          `<div style="width:72px;display:flex;align-items:center;justify-content:center;"><button class="qr-fab" onclick="go('scan')" aria-label="Scan any QR">${ICONS.qrGlyph}</button></div>` +
+          tabBtn('alerts','Alerts',state.screen==='alerts') +
+          tabBtn('history','History',state.screen==='history');
+      }
+      document.getElementById('side-pills').innerHTML = SCREENS.map(([id,l])=>`<button onclick="go('${id}')" class="pill-btn ${state.screen===id?'active':''}">${l}</button>`).join('');
+    }
+    render();
+  </script>
+</body>
+</html>
